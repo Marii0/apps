@@ -17,11 +17,11 @@
       "screenshots": [],
       "versions": [
         {
-          "version": "1.16.0",
-          "date": "2026-12-07",
-          "localizedDescription": "Cardio con tiempo fijo en minutos y distancia en millas o kilómetros (se elige en Ajustes). Dibujos nuevos de remo en máquina y press de hombro con mancuernas.",
+          "version": "1.17.0",
+          "date": "2026-12-14",
+          "localizedDescription": "Dibujos nuevos: cardio con el mismo estilo que los demás, remo unilateral en máquina y prensa horizontal. Icono para los ejercicios que se hacen por lado, millas o kilómetros desde el ejercicio, vidrio más transparente y varios arreglos.",
           "downloadURL": "https://github.com/Marii0/mi-gym/releases/download/ios/MiGym.ipa",
-          "size": 8851985,
+          "size": 9027385,
           "minOSVersion": "14.0"
         }
       ],
