@@ -18,6 +18,10 @@
     'Pies al ancho de hombros a media plataforma.',
     'Baja hasta unos 90° sin que la cadera se despegue del asiento.',
     'No bloquees las rodillas al estirar.']);
+  E('prensa_horizontal', 'Prensa horizontal', 'piernas', 'maquina', 1, [], 'c', 'Leg_Press', [
+    'Ajusta el asiento para empezar con las rodillas a unos 90°.',
+    'Espalda y cadera pegadas al respaldo; empuja con todo el pie.',
+    'Estira sin bloquear las rodillas y regresa lento, sin que las placas choquen.']);
   E('sentadilla_goblet', 'Sentadilla goblet', 'piernas', 'mancuernas', 1, [], 'c', 'Goblet_Squat', [
     'Sostén la mancuerna pegada al pecho con las dos manos.',
     'Baja entre tus rodillas con el torso erguido.',
@@ -25,7 +29,7 @@
   E('sentadilla_smith', 'Sentadilla en Smith', 'piernas', 'maquina', 1, ['rodillas'], 'c', 'Smith_Machine_Squat', [
     'Coloca los pies un poco adelante de la barra.',
     'Baja controlado hasta que los muslos queden paralelos al piso.',
-    'Mantén la espalda pegada a su curva natural, sin redondear.']);
+    'Espalda recta, con su curva natural; no la redondees al bajar.']);
   E('hack', 'Sentadilla hack', 'piernas', 'maquina2', 2, ['rodillas'], 'c', 'Hack_Squat', [
     'Espalda y cadera bien apoyadas en el respaldo.',
     'Baja lento, sube fuerte, sin rebotar abajo.',
@@ -164,7 +168,7 @@
     'Regresa lento hasta sentir el estirón.']);
   E('lagartijas_declinadas', 'Lagartijas con pies elevados', 'pecho', 'cuerpo', 2, ['hombros'], 'c', 'Decline_Push-Up', [
     'Pies sobre un banco, manos en el piso.',
-    'Trabaja más la parte alta del pecho y los hombros.',
+    'Manos un poco más abiertas que los hombros; carga más el pecho alto y los hombros.',
     'No dejes que la cadera se hunda.']);
   E('aperturas_mancuernas', 'Aperturas con mancuernas', 'pecho', 'mancuernas', 1, ['hombros'], 'i', 'Dumbbell_Flyes', [
     'Codos un poco flexionados y fijos, como abrazando un árbol.',
@@ -229,7 +233,7 @@
   E('chin_up', 'Dominadas supinas', 'espalda', 'barra_fija', 2, [], 'c', 'Chin-Up', [
     'Palmas hacia ti, agarre al ancho de hombros.',
     'Lleva el pecho hacia la barra.',
-    'También trabaja mucho el bíceps.']);
+    'Baja lento hasta estirar los brazos; también trabaja mucho el bíceps.']);
   E('jalon_cerrado', 'Jalón con agarre cerrado', 'espalda', 'polea', 1, [], 'c', 'Close-Grip_Front_Lat_Pulldown', [
     'Agarre cerrado, torso apenas inclinado hacia atrás.',
     'Lleva los codos pegados al cuerpo hacia abajo.',
@@ -251,9 +255,13 @@
     'Jala la mancuerna hacia la cadera, codo pegado al cuerpo.',
     'No gires el torso para subirla.']);
   E('remo_maquina', 'Remo en máquina', 'espalda', 'maquina', 1, [], 'c', 'Leverage_Iso_Row', [
-    'Pecho apoyado en el cojín; puedes jalar con los dos brazos o con uno a la vez.',
+    'Pecho apoyado en el cojín y pies firmes.',
     'Jala llevando los codos hacia atrás, pegados al cuerpo.',
     'Aprieta la espalda 1 segundo y regresa lento.']);
+  E('remo_maquina_uni', 'Remo unilateral en máquina', 'espalda', 'maquina', 1, [], 'c', 'Leverage_Iso_Row', [
+    'Pecho apoyado en el cojín; la mano libre se sujeta del otro agarre.',
+    'Jala con un brazo llevando el codo hacia la cadera, sin girar el torso.',
+    'Termina las repeticiones de un lado y haz las mismas con el otro.']);
   E('remo_t', 'Remo en barra T', 'espalda', 'barra', 2, ['espalda'], 'c', 'T-Bar_Row_with_Handle', [
     'Rodillas flexionadas y espalda recta.',
     'Jala hacia el pecho bajo.',
@@ -283,7 +291,7 @@
   E('curl_martillo', 'Curl martillo', 'biceps', 'mancuernas', 1, [], 'i', 'Hammer_Curls', [
     'Palmas viéndose entre sí todo el tiempo.',
     'Sube sin mover los codos.',
-    'Trabaja también el antebrazo.']);
+    'Baja lento; también trabaja el antebrazo.']);
   E('curl_predicador', 'Curl predicador', 'biceps', 'barra', 2, [], 'i', 'Preacher_Curl', [
     'Axilas pegadas al borde del cojín.',
     'Baja casi hasta estirar, sin soltar la tensión.',
@@ -309,7 +317,7 @@
   E('extension_polea_barra', 'Extensión de tríceps con barra', 'triceps', 'polea', 1, [], 'i', 'Triceps_Pushdown', [
     'Torso apenas inclinado al frente.',
     'Estira los brazos por completo y aprieta.',
-    'Sube solo hasta que el antebrazo quede paralelo al piso.']);
+    'Al subir, detente cuando el antebrazo pase un poco de paralelo al piso; los codos no se mueven.']);
   E('rompecraneos', 'Rompecráneos', 'triceps', 'barra', 2, [], 'i', 'EZ-Bar_Skullcrusher', [
     'Acostado, brazos apuntando al techo.',
     'Flexiona solo los codos y baja la barra hacia la frente.',
@@ -319,7 +327,7 @@
     'Baja atrás de la nuca con los codos cerca de las orejas.',
     'Abdomen apretado para no arquearte.']);
   E('fondos_banco', 'Fondos en banco', 'triceps', 'cuerpo', 1, ['hombros'], 'c', 'Bench_Dips', [
-    'Manos en el borde del banco, espalda pegada a él.',
+    'Manos en el borde del banco y la espalda cerca de él al bajar.',
     'Baja hasta que los codos lleguen a 90°.',
     'Con las rodillas flexionadas es más fácil.']);
   E('fondos', 'Fondos en paralelas', 'triceps', 'barra_fija', 2, ['hombros'], 'c', 'Dips_-_Triceps_Version', [
@@ -387,13 +395,13 @@
     'Pisa suave, con pasos cortos.',
     'Si molestan las rodillas, cambia a bici o elíptica.']);
   E('bici', 'Bicicleta fija', 'cardio', 'cardio', 1, [], 'k', 'Bicycling_Stationary', [
-    'Ajusta el asiento: la pierna casi estirada abajo.',
+    'Ajusta el asiento: la pierna queda casi estirada al empujar el pedal.',
     'Resistencia media y cadencia constante.',
-    'Cero impacto para las rodillas.']);
+    'Espalda recta y hombros relajados; casi sin impacto para las rodillas.']);
   E('eliptica', 'Elíptica', 'cardio', 'cardio', 1, [], 'k', 'Elliptical_Trainer', [
     'Espalda recta, sin encorvarte sobre los manubrios.',
     'Empuja y jala también con los brazos.',
-    'Bajo impacto: buena opción si pesan las articulaciones.']);
+    'Apoya todo el pie en el pedal; es de bajo impacto para las articulaciones.']);
   E('remo_cardio', 'Remadora', 'cardio', 'cardio', 2, ['espalda'], 'k', 'Rowing_Stationary', [
     'Orden: piernas, torso, brazos; al regresar, al revés.',
     'Espalda recta todo el tiempo.',
@@ -409,15 +417,23 @@
   E('caminata', 'Caminata rápida', 'cardio', 'cuerpo', 1, [], 'k', 'Trail_Running_Walking', [
     'Paso ligero que te suba el pulso.',
     'Brazos activos, espalda erguida.',
-    'Se puede hacer en cualquier lugar, sin equipo.']);
+    'Pasos cortos y rápidos, apoyando primero el talón.']);
+
+  // Ejercicios que se hacen primero con un lado del cuerpo y luego con el otro.
+  const LADO = {
+    remo_mancuerna: 'brazo', remo_maquina_uni: 'brazo', curl_concentrado: 'brazo', patada_triceps: 'brazo', elevacion_lateral_polea: 'brazo',
+    sentadilla_bulgara: 'pierna', desplante_mancuernas: 'pierna', desplante_atras: 'pierna', desplante_caminando: 'pierna', step_up: 'pierna',
+    puente_una_pierna: 'pierna', patada_polea: 'pierna', patada_gluteo: 'pierna', plancha_lateral: 'lado'
+  };
+  L.forEach(e => { if (LADO[e.id]) e.lado = LADO[e.id]; });
 
   const byId = {};
   L.forEach(e => { byId[e.id] = e; });
 
   // Qué ejercicios pueden ocupar cada "hueco" de una sesión, en orden de preferencia.
   const SLOTS = {
-    squat: ['sentadilla_barra', 'prensa', 'sentadilla_goblet', 'sentadilla_smith', 'hack', 'sentadilla_mancuernas', 'sentadilla_libre'],
-    squat2: ['prensa', 'hack', 'sentadilla_smith', 'sentadilla_goblet', 'sentadilla_barra', 'sentadilla_mancuernas', 'sentadilla_libre'],
+    squat: ['sentadilla_barra', 'prensa', 'prensa_horizontal', 'sentadilla_goblet', 'sentadilla_smith', 'hack', 'sentadilla_mancuernas', 'sentadilla_libre'],
+    squat2: ['prensa', 'prensa_horizontal', 'hack', 'sentadilla_smith', 'sentadilla_goblet', 'sentadilla_barra', 'sentadilla_mancuernas', 'sentadilla_libre'],
     lunge: ['desplante_mancuernas', 'sentadilla_bulgara', 'desplante_atras', 'step_up', 'desplante_caminando'],
     hinge: ['peso_muerto_rumano', 'peso_muerto', 'pm_rumano_mancuernas', 'hiperextension', 'puente_gluteo'],
     glute: ['hip_thrust', 'puente_una_pierna', 'puente_gluteo', 'hiperextension'],
@@ -432,7 +448,7 @@
     lateral: ['elevacion_lateral', 'elevacion_lateral_polea'],
     reardelt: ['face_pull', 'pec_deck_inverso', 'pajaros'],
     vpull: ['jalon_pecho', 'dominadas', 'chin_up', 'jalon_cerrado', 'dominada_asistida'],
-    hpull: ['remo_polea', 'remo_barra', 'remo_mancuerna', 'remo_maquina', 'remo_t', 'remo_inclinado_mancuernas', 'remo_invertido', 'superman'],
+    hpull: ['remo_polea', 'remo_barra', 'remo_mancuerna', 'remo_maquina', 'remo_maquina_uni', 'remo_t', 'remo_inclinado_mancuernas', 'remo_invertido', 'superman'],
     biceps: ['curl_barra', 'curl_mancuernas', 'curl_martillo', 'curl_polea', 'curl_predicador', 'curl_inclinado', 'curl_concentrado'],
     triceps: ['extension_cuerda', 'extension_polea_barra', 'rompecraneos', 'extension_tras_nuca', 'patada_triceps', 'fondos_banco', 'fondos', 'lagartijas_cerradas'],
     core: ['plancha', 'crunch', 'elevacion_piernas_colgado', 'crunch_polea', 'dead_bug', 'giro_ruso', 'crunch_inverso', 'plancha_lateral', 'escaladores', 'elevacion_piernas_banco'],
@@ -467,7 +483,7 @@
     press_arnold: ['d0038', 2], elevacion_lateral: ['d0018', 2], elevacion_lateral_polea: ['d0017', 2], face_pull: ['u327', 2],
     pec_deck_inverso: ['d0035', 2], pajaros: ['d0032', 2], jalon_pecho: ['d0095', 2], dominadas: ['d0091', 2],
     chin_up: ['u751', 2], jalon_cerrado: ['d0096', 2], dominada_asistida: ['d0090', 2], remo_polea: ['d0025', 2],
-    remo_barra: ['u809', 2], remo_mancuerna: ['d0024', 2], remo_maquina: ['remo_maq', 2], remo_t: ['d0026', 2],
+    remo_barra: ['u809', 2], remo_mancuerna: ['d0024', 2], remo_maquina: ['remo_maq', 2], remo_maquina_uni: ['remo_uni', 2], prensa_horizontal: ['prensa_h', 2], remo_t: ['d0026', 2],
     remo_invertido: ['d0086', 2], remo_inclinado_mancuernas: ['d0225', 2], superman: ['d0105', 2], curl_barra: ['d0211', 2],
     curl_mancuernas: ['d0224', 2], curl_martillo: ['d0227', 2], curl_predicador: ['d0239', 2], curl_polea: ['d0212', 2],
     curl_inclinado: ['d0214', 2], curl_concentrado: ['d0220', 2], extension_cuerda: ['d0206', 2], extension_polea_barra: ['d0205', 2],
@@ -475,7 +491,7 @@
     patada_triceps: ['d0204', 2], lagartijas_cerradas: ['d0188', 2], plancha: ['u848', 1], crunch: ['d0291', 2],
     elevacion_piernas_colgado: ['u753', 2], crunch_polea: ['u732', 2], giro_ruso: ['u740', 2], dead_bug: ['u581', 2],
     crunch_inverso: ['d0287', 2], escaladores: ['u554', 2], plancha_lateral: ['d0113', 2], elevacion_piernas_banco: ['d0021', 2],
-    caminadora: ['caminadora', 2], trote: ['trote', 2], bici: ['bici', 2], eliptica: ['eliptica', 2],
-    remo_cardio: ['remadora', 2], escaladora: ['escaladora', 2], cuerda: ['u483', 1], caminata: ['caminata', 2]
+    caminadora: ['c_caminadora', 2], trote: ['c_trote', 1], bici: ['c_bici', 1], eliptica: ['c_eliptica', 2],
+    remo_cardio: ['c_remadora', 2], escaladora: ['c_escaladora', 2], cuerda: ['u483', 1], caminata: ['c_caminata', 1]
   };
 })();

@@ -12,7 +12,7 @@
   const REMO = M('dorsal trapecio', 'biceps hombro_post'), PRESS = M('pecho', 'hombro triceps'), INCL = M('pecho hombro', 'triceps');
   const HOMBRO = M('hombro', 'triceps trapecio'), GLUTEO = M('gluteo', 'femoral'), AV = M('pecho', 'hombro'), POST = M('hombro_post', 'trapecio');
   const POR_EJ = {
-    sentadilla_barra: M('cuadriceps gluteo', 'femoral lumbar aductor'), prensa: PIERNA, sentadilla_goblet: M('cuadriceps gluteo', 'abdomen aductor'),
+    sentadilla_barra: M('cuadriceps gluteo', 'femoral lumbar aductor'), prensa: PIERNA, prensa_horizontal: PIERNA, sentadilla_goblet: M('cuadriceps gluteo', 'abdomen aductor'),
     sentadilla_smith: M('cuadriceps gluteo', 'femoral'), hack: M('cuadriceps', 'gluteo'), sentadilla_mancuernas: M('cuadriceps gluteo', 'femoral'),
     sentadilla_libre: M('cuadriceps gluteo', 'femoral'), desplante_mancuernas: PIERNA, sentadilla_bulgara: PIERNA, step_up: M('cuadriceps gluteo', 'femoral'),
     desplante_atras: M('gluteo cuadriceps', 'femoral'), desplante_caminando: PIERNA, extension_pierna: M('cuadriceps'),
@@ -28,7 +28,7 @@
     elevacion_lateral: M('hombro', 'trapecio'), elevacion_lateral_polea: M('hombro', 'trapecio'), face_pull: POST, pec_deck_inverso: POST, pajaros: POST,
     jalon_pecho: M('dorsal', 'biceps hombro_post'), dominadas: M('dorsal', 'biceps hombro_post'), chin_up: M('dorsal biceps', 'hombro_post'),
     jalon_cerrado: M('dorsal', 'biceps'), dominada_asistida: M('dorsal', 'biceps'),
-    remo_polea: REMO, remo_barra: M('dorsal trapecio', 'biceps hombro_post lumbar'), remo_mancuerna: REMO, remo_maquina: REMO, remo_t: REMO,
+    remo_polea: REMO, remo_barra: M('dorsal trapecio', 'biceps hombro_post lumbar'), remo_mancuerna: REMO, remo_maquina: REMO, remo_maquina_uni: REMO, remo_t: REMO,
     remo_invertido: M('dorsal', 'biceps hombro_post'), remo_inclinado_mancuernas: REMO, superman: M('lumbar', 'gluteo'),
     curl_barra: CURL, curl_mancuernas: CURL, curl_martillo: M('biceps antebrazo'), curl_predicador: CURL, curl_polea: CURL, curl_inclinado: CURL, curl_concentrado: CURL,
     extension_cuerda: TRI, extension_polea_barra: TRI, rompecraneos: TRI, extension_tras_nuca: TRI, patada_triceps: TRI,

@@ -21,13 +21,14 @@
   function uni(it) { return it && (it.u === 'kg' || it.u === 'lb') ? it.u : unidad(); }
   // Cardio: el tiempo siempre va en minutos y la distancia en millas o kilómetros, según Ajustes.
   function distancia() { const d = st().settings.distancia; return d === 'km' || d === 'mi' ? d : unidad() === 'kg' ? 'km' : 'mi'; }
+  function udi(it) { return it && (it.ud === 'km' || it.ud === 'mi') ? it.ud : distancia(); }
   function minDe(reps) { const m = /(\d+(?:[.,]\d+)?)\s*(s|seg)?/.exec(reps || ''); if (!m) return ''; const n = parseFloat(m[1].replace(',', '.')); return String(m[2] ? Math.round(n / 6) / 10 : n); }
   // Una serie de la rutina, tal como se guarda en el registro del día.
   function serieReg(x) { const o = { kg: x.peso || '', reps: x.reps || '', tipo: x.tipo }; if (x.dist) o.dist = x.dist; return o; }
   // Al cambiar entre millas y kilómetros se convierten las distancias de las rutinas; lo ya registrado guarda su propia unidad.
   function convertirDist(de, a) {
     const k = de === a ? 1 : a === 'km' ? 1.609344 : 1 / 1.609344, s = st();
-    const pasa = r => { if (!r) return; [r.dias, r.temp && r.temp.dias].forEach(ds => { if (ds) Object.keys(ds).forEach(d => (ds[d].items || []).forEach(it => it.series.forEach(x => { if (x.dist) x.dist = String(Math.round(P.num(x.dist) * k * 100) / 100); }))); }); };
+    const pasa = r => { if (!r) return; [r.dias, r.temp && r.temp.dias].forEach(ds => { if (ds) Object.keys(ds).forEach(d => (ds[d].items || []).forEach(it => { if (it.ud) return; it.series.forEach(x => { if (x.dist) x.dist = String(Math.round(P.num(x.dist) * k * 100) / 100); }); })); }); };
     pasa(s.routine); s.rutinas.lista.forEach(e => pasa(e.guardada && e.guardada.routine));
   }
   function hace(ts) {
@@ -51,7 +52,7 @@
   function resumenItem(it) {
     const se = it.series || [], n = se.filter(x => x.tipo !== 'c').length || se.length;
     if (!se.length) return 'Sin series';
-    if (porTiempo(se[0].reps)) return (se.length > 1 ? se.length + ' × ' : '') + se[0].reps + (se[0].dist ? ', ' + se[0].dist + ' ' + distancia() : '');
+    if (porTiempo(se[0].reps)) return (se.length > 1 ? se.length + ' × ' : '') + se[0].reps + (se[0].dist ? ', ' + se[0].dist + ' ' + udi(it) : '');
     const reps = se.map(x => x.reps).filter(Boolean), pesos = se.map(x => x.peso).filter(Boolean);
     const igual = a => a.every(x => x === a[0]);
     let t = n + (n === 1 ? ' serie' : ' series');
@@ -79,7 +80,13 @@
     });
   }
   // Cambios en la misma pantalla (entrar a editar, abrir un bloque): la pantalla se transforma en vez de parpadear.
-  function suave(fn) { if (document.startViewTransition && !quieto) document.startViewTransition(fn); else fn(); }
+  function suave(fn) {
+    if (!document.startViewTransition || quieto) { fn(); return; }
+    // Mientras dura el cambio, el encabezado de vidrio no desenfoca: se recorta lo que pasa por debajo para que no se vea.
+    app.style.setProperty('--cab-h', (cab.hidden ? 0 : cab.offsetHeight) + 'px'); app.classList.add('vt');
+    const fin = () => app.classList.remove('vt');
+    try { const t = document.startViewTransition(fn); t.finished.then(fin, fin); } catch (e) { fin(); fn(); }
+  }
   // Segunda hoja, encima de la que ya está abierta: la de atrás se queda en su lugar, un poco más lejos.
   function abrir2(html) {
     let c = $('#hoja2');
@@ -103,6 +110,13 @@
   function cerrar() { const c2 = $('#hoja2'); if (c2) c2.remove(); hoja.classList.remove('atras'); hoja.hidden = true; hoja.innerHTML = ''; ui.pick = null; ui.pickDe = null; ui.regEd = null; ui.alConfirmar = null; if (ui.ia && !ui.ia.cargando) ui.ia = null; }
   function cabHoja(titulo, sub) {
     return '<div class="hoja-cab"><div><h2>' + esc(titulo) + '</h2>' + (sub ? '<p class="tenue chico">' + esc(sub) + '</p>' : '') + '</div><button class="cerrar" data-a="cerrar" aria-label="Cerrar">✕</button></div>';
+  }
+  // Aviso corto al centro de la pantalla, con un solo botón.
+  function alerta(titulo, texto) {
+    const v = $('#alerta'); if (v) v.remove();
+    const d = document.createElement('div'); d.id = 'alerta'; d.dataset.a = 'alerta-ok';
+    d.innerHTML = '<div class="alerta" role="alertdialog" aria-modal="true"><b>' + esc(titulo) + '</b><p>' + esc(texto) + '</p><button class="btn" data-a="alerta-ok">OK</button></div>';
+    app.parentNode.appendChild(d);
   }
   function confirmar(titulo, texto, boton, fn, peligro) {
     abrir(cabHoja(titulo) + '<p class="tenue">' + esc(texto) + '</p><div class="pila" style="margin-top:18px"><button class="btn ' + (peligro ? 'peligro' : 'primario') + '" data-a="confirmar">' + esc(boton) + '</button><button class="btn" data-a="cerrar">Cancelar</button></div>');
@@ -170,7 +184,7 @@
   const posTab = v => TABS.findIndex(t => t[0] === v);
   // Las pestañas se dibujan una sola vez; después solo se mueve la pastilla que marca la que está abierta.
   function dibujarTabs() {
-    if (!tabs.firstChild) tabs.innerHTML = '<i class="ind"></i>' + TABS.map(t => '<button data-a="tab" data-v="' + t[0] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + ICONOS[t[0]] + '</svg>' + t[1] + '</button>').join('');
+    if (!tabs.firstChild) tabs.innerHTML = '<i class="ind"><b></b></i>' + TABS.map(t => '<button data-a="tab" data-v="' + t[0] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + ICONOS[t[0]] + '</svg>' + t[1] + '</button>').join('');
     const i = posTab(ui.tab);
     tabs.querySelectorAll('button').forEach((b, k) => { if (k === i) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     tabs.querySelector('.ind').style.transform = 'translateX(' + (i * 100) + '%)';
@@ -377,7 +391,7 @@
     Object.keys(s.routine.dias).forEach(d => s.routine.dias[d].items.forEach(it => {
       const h = a.hechos[it.uid] || [], sets = it.series.filter((x, i) => h[i]).map(serieReg), delDia = +d === +a.dia;
       // Los ejercicios del día se guardan aunque no se hayan hecho, para saber qué tanto se completó.
-      if (sets.length || delDia) items.push({ rid: s.rutinas.actual, uid: it.uid, ex: it.ex, nombre: S.ejercicio(it.ex).nombre, u: uni(it), ud: distancia(), plan: delDia ? it.series.length : sets.length, sets });
+      if (sets.length || delDia) items.push({ rid: s.rutinas.actual, uid: it.uid, ex: it.ex, nombre: S.ejercicio(it.ex).nombre, u: uni(it), ud: udi(it), plan: delDia ? it.series.length : sets.length, sets });
       n += sets.length;
       // Minutos: solo cuentan los ejercicios con todas sus series hechas (tiempo estimado, con descansos).
       if (sets.length && sets.length >= it.series.length) seg += Gen.minutosItem(it) * 60;
@@ -635,9 +649,10 @@
     const x = ui.ej, dia = st().routine.dias[x.dia], it = dia.items[x.i];
     if (!it) { ui.ej = null; return pantalla(); }
     const e = S.ejercicio(it.ex), ed = x.editar, cardio = e.tipo === 'k', a = st().active;
-    let h = '<section class="ej' + (ed ? ' editando' : '') + '"><div class="ej-img">' + fotoGrande(e) + G.Musculos.figura(e) + '</div>' +
+    const porLado = e.lado && !cardio ? '<small>Por ' + esc(e.lado) + '</small>' : '';
+    let h = '<section class="ej' + (ed ? ' editando' : '') + '"><div class="ej-img">' + fotoGrande(e) + G.Musculos.figura(e) + (e.lado ? '<button class="lado-ico" data-a="ej-lado" aria-label="Se hace primero con un lado y luego con el otro"></button>' : '') + '</div>' +
       '<div class="ej-titulo"><h1>' + esc(e.nombre) + '</h1><button class="info" data-a="ej-info" aria-label="Cómo se hace">i</button></div>';
-    h += '<h2 class="sub-t">Series</h2><div class="tarjeta' + (cardio ? ' cardio' : '') + '"><div class="st-cab"><span></span><span>' + (cardio ? 'Tiempo (min)' : 'Repeticiones') + '</span>' + (cardio ? '<span>Distancia (' + distancia() + ')</span>' : '<button class="st-uni" data-a="ej-unidad" aria-label="Cambiar entre libras y kilos">Peso (<b>' + uni(it) + '</b>)</button>') + (ed ? '<span></span>' : '') + '</div>';
+    h += '<h2 class="sub-t">Series</h2><div class="tarjeta' + (cardio ? ' cardio' : '') + '"><div class="st-cab' + (porLado ? ' doble' : '') + '"><span></span><span>' + (cardio ? 'Tiempo (min)' : 'Repeticiones' + porLado) + '</span>' + (cardio ? '<button class="st-uni" data-a="ej-dist" aria-label="Cambiar entre millas y kilómetros">Distancia (<b>' + udi(it) + '</b>)</button>' : '<button class="st-uni" data-a="ej-unidad" aria-label="Cambiar entre libras y kilos">Peso (<b>' + uni(it) + '</b>)' + porLado + '</button>') + (ed ? '<span></span>' : '') + '</div>';
     h += it.series.map((se, i) => {
       const ok = hecho(it.uid, i), texto = !/^\d*$/.test(se.reps || '');
       return '<div class="st-fila' + (ok && !ed ? ' hecha' : '') + (se.tipo === 'c' ? ' cal' : '') + '" data-fila="' + i + '"><span class="st-izq">' +
@@ -660,7 +675,7 @@
     if (!ed && !cardio) h += filaSugerencia(it, e);
     // Las notas solo se escriben en modo Editar; fuera de él se leen.
     h += '<h2 class="sub-t">Notas</h2>' + (ed ? '<textarea class="notas" data-c="ej-nota" maxlength="300" placeholder="Por ejemplo: asiento en la posición 4, 2 repeticiones de reserva">' + esc(it.nota || '') + '</textarea>'
-      : '<p class="notas lectura' + (it.nota ? '' : ' vacia') + '">' + (it.nota ? esc(it.nota) : 'Sin notas. Se escriben desde Editar, en los tres puntos.') + '</p>');
+      : '<p class="notas lectura' + (it.nota ? '' : ' vacia') + '">' + esc(it.nota || '') + '</p>');
     const ico = d => '<span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true">' + d + '</svg></span>';
     if (ed) h += (x.salir ? '<button class="fila-liga" data-a="it-cambiar">' + ico('<path d="M7 9h11l-3-3M17 15H6l3 3"/>') + '<span>Reemplazar ejercicio</span></button>' : '') +
       '<button class="fila-liga" data-a="ej-editar" data-id="' + esc(it.ex) + '">' + ico('<path d="M5 19l1-4L16 5l3 3L9 18z"/>') + '<span>Cambiar nombre, tips o imagen</span></button>' +
@@ -1045,7 +1060,7 @@
   }
   function registrarDia(f, d) {
     const s = st(), dia = s.routine.dias[d];
-    const items = dia.items.map(it => ({ rid: s.rutinas.actual, uid: it.uid, ex: it.ex, nombre: S.ejercicio(it.ex).nombre, u: uni(it), ud: distancia(), plan: it.series.length, sets: it.series.map(serieReg) })), t = totalesReg(items);
+    const items = dia.items.map(it => ({ rid: s.rutinas.actual, uid: it.uid, ex: it.ex, nombre: S.ejercicio(it.ex).nombre, u: uni(it), ud: udi(it), plan: it.series.length, sets: it.series.map(serieReg) })), t = totalesReg(items);
     s.logs[f] = { fecha: f, rid: s.rutinas.actual, nombre: dia.items.length ? dia.nombre : 'Entrenamiento', u: unidad(), min: Gen.minutosDia(dia.items), items, plan: t.plan, hechas: t.hechas, updatedAt: Date.now() };
     S.tocar('logs');
   }
@@ -1093,7 +1108,7 @@
       let base = null; const dias = st().routine.dias;
       Object.keys(dias).forEach(d => dias[d].items.forEach(x => { if (it.uid ? x.uid === it.uid : x.ex === it.ex) base = base || x; }));
       const sets = it.sets || [], n = Math.max(it.plan || 0, sets.length, 1);
-      ui.regEd = { f, k, cardio, filas: Array.from({ length: n }, (_, i) => { const g = sets[i], b = base ? base.series[Math.min(i, base.series.length - 1)] : null, ult = sets[sets.length - 1], reps = g ? g.reps : b ? b.reps : ult ? ult.reps : ''; return cardio ? { on: !!g, reps: minDe(reps), kg: g ? g.dist || '' : b && ud === distancia() ? b.dist || '' : '' } : { on: !!g, reps, kg: g ? g.kg : b ? b.peso || '' : ult ? ult.kg : '' }; }) };
+      ui.regEd = { f, k, cardio, filas: Array.from({ length: n }, (_, i) => { const g = sets[i], b = base ? base.series[Math.min(i, base.series.length - 1)] : null, ult = sets[sets.length - 1], reps = g ? g.reps : b ? b.reps : ult ? ult.reps : ''; return cardio ? { on: !!g, reps: minDe(reps), kg: g ? g.dist || '' : b && ud === udi(base) ? b.dist || '' : '' } : { on: !!g, reps, kg: g ? g.kg : b ? b.peso || '' : ult ? ult.kg : '' }; }) };
     }
     const fl = ui.regEd.filas, hechas = fl.filter(x => x.on).length;
     abrir2(cabHoja(it.nombre || e.nombre, hechas + ' de ' + fl.length + ' series hechas').replace('data-a="cerrar" aria-label="Cerrar">✕', 'data-a="reg-volver" aria-label="Volver al día">✕') +
@@ -1157,7 +1172,7 @@
         const igual = t => t.every(x => x === t[0]);
         let t = (k + 1) + '. ' + e.nombre + ': ' + (reps.length ? (igual(reps) ? n.length + ' x ' + reps[0] : reps.join(', ')) : '');
         if (pesos.length) t += ', ' + (igual(pesos) && pesos.length === n.length ? pesos[0] : pesos.join('/')) + ' ' + uni(it);
-        const dists = n.map(x => x.dist).filter(Boolean); if (dists.length) t += ', ' + (igual(dists) ? dists[0] : dists.join('/')) + ' ' + distancia();
+        const dists = n.map(x => x.dist).filter(Boolean); if (dists.length) t += ', ' + (igual(dists) ? dists[0] : dists.join('/')) + ' ' + udi(it);
         if (it.rest) t += ', descanso ' + reloj(it.rest).replace(/^0/, '');
         if (c) t += ', ' + c + ' de calentamiento';
         if (it.nota && it.nota.trim()) t += ', nota: ' + it.nota.trim().replace(/\s*\n\s*/g, ' / ');
@@ -1278,7 +1293,7 @@
       const antes = ui.ej ? -1 : posTab(ui.tab), v = el.dataset.v, igual = !ui.ej && !ui.dia && v === ui.tab;
       ui.tab = v; ui.dia = null; ui.verDia = null; ui.ej = null;
       render(false, igual ? 'fade' : posTab(v) >= antes ? 'tder' : 'tizq');
-      const ind = tabs.querySelector('.ind');
+      const ind = tabs.querySelector('.ind b');
       if (!igual && ind.animate && !quieto) ind.animate([{ scale: '1 1' }, { scale: '1.22 .86', offset: .45 }, { scale: '1 1' }], { duration: 340, easing: 'ease-out' });
       toque('sel');
     },
@@ -1530,6 +1545,8 @@
       if (a) { if (c.h) a.hechos[c.it.uid] = c.h; else delete a.hechos[c.it.uid]; }
       S.tocar('routine'); finEdicion();
     },
+    'ej-lado'() { alerta('Ejecución de los lados izquierdo y derecho', 'Este icono indica que el ejercicio debe ejecutarse primero con un lado del cuerpo y luego con el otro.'); },
+    'alerta-ok'() { const a = $('#alerta'); if (a) a.remove(); },
     'ej-info'() { hojaEjercicio(itemActual().ex); },
     'ej-progreso'() { hojaProgreso(itemActual().ex); },
     'se-circ'(el) {
@@ -1562,6 +1579,7 @@
     },
     't-rueda'() { ui.ej.rueda = !ui.ej.rueda; render(true); },
     'rueda-ir'(el) { const c = el.parentNode; c.scrollTo({ top: [].indexOf.call(c.querySelectorAll('button'), el) * PASO_R, behavior: 'smooth' }); },
+    'ej-dist'() { const it = itemActual(); it.ud = udi(it) === 'mi' ? 'km' : 'mi'; S.tocar('routine'); render(true); toast('Este ejercicio ahora va en ' + (it.ud === 'km' ? 'kilómetros' : 'millas')); },
     'ej-unidad'() { const it = itemActual(); it.u = uni(it) === 'lb' ? 'kg' : 'lb'; S.tocar('routine'); render(true); toast('Este ejercicio ahora va en ' + (it.u === 'kg' ? 'kilos' : 'libras')); },
     'it-cambiar'() { hojaPick('cambiar'); },
     'fila-cambiar'(el) { ui.pickDe = { dia: ui.dia, i: +el.dataset.v }; hojaPick('cambiar'); },
@@ -1707,7 +1725,7 @@
   });
   const soltarDesl = () => {
     if (!desl) return;
-    if (desl.va) { const abre = desl.pos < -ANCHO_ACC * .4; desl.f.classList.remove('jala'); desl.f.classList.toggle('abierta', abre); desl.c.style.transform = abre ? 'translateX(' + (-ANCHO_ACC) + 'px)' : ''; deslFin = Date.now(); if (abre) toque('sel'); }
+    if (desl.va) { const abre = desl.base ? desl.pos < -ANCHO_ACC + 22 : desl.pos < -22; desl.f.classList.remove('jala'); desl.f.classList.toggle('abierta', abre); desl.c.style.transform = abre ? 'translateX(' + (-ANCHO_ACC) + 'px)' : ''; deslFin = Date.now(); if (abre) toque('sel'); }
     desl = null;
   };
   document.addEventListener('pointerup', soltarDesl); document.addEventListener('pointercancel', soltarDesl);

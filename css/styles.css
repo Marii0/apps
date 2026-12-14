@@ -10,7 +10,7 @@
   --abajo: env(safe-area-inset-bottom, 0px); --arriba: env(safe-area-inset-top, 0px);
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: var(--fondo); color: var(--tiza); font: 17px/1.4 var(--texto); -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: var(--fondo); color: var(--tiza); font: 16px/1.4 var(--texto); -webkit-text-size-adjust: 100%; overscroll-behavior: none; }
 body { position: fixed; inset: 0; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 input, textarea, select, button { font: inherit; color: inherit; }
 input, textarea { -webkit-user-select: text; user-select: text; caret-color: var(--acento); }
@@ -728,3 +728,47 @@ p.notas.lectura.vacia { color: var(--tenue); font-size: .9rem; }
 /* ---------- 1.16: cardio en minutos y distancia ---------- */
 .tarjeta.cardio .st-cab { font-size: 14px; }
 .editando .tarjeta.cardio .st-cab { font-size: 12.5px; }
+
+/* ---------- 1.17 ---------- */
+/* Vidrio más transparente en el encabezado, la barra de abajo y los menús. */
+#cab { background: rgba(20, 22, 31, .4); -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%); }
+#cab::after { background: linear-gradient(rgba(20, 22, 31, .4), rgba(20, 22, 31, 0)); }
+#tabs { background: rgba(78, 80, 96, .22); }
+.menu { background: rgba(62, 64, 74, .36); -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%); }
+#tabs .ind { background: none; }
+#tabs .ind b { position: absolute; inset: 0; border-radius: 999px; background: rgba(10, 11, 16, .46); }
+#app.vt #vista { -webkit-clip-path: inset(var(--cab-h, 0px) 0 0 0); clip-path: inset(var(--cab-h, 0px) 0 0 0); }
+/* En modo editar el renglón no cambia de alto: el resumen se queda en una línea. */
+.fila-cont .cuerpo span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Letra y botones un poco más chicos. */
+.btn { min-height: 48px; padding: 10px 20px; }
+.btn.primario, .pildora { font-weight: 600; }
+.pildora { min-height: 42px; padding: 8px 18px; font-size: 15px; }
+#pie > .flota, #pie > .flota-dos .flota { min-height: 50px; font-size: 16px; font-weight: 500; }
+.ej-cab .cuenta { font-size: 17px; font-weight: 500; }
+.ej-titulo h1 { font-size: 26px; }
+.sub-t { font-size: 20px; }
+.st-cab { font-size: 15px; }
+.st-desc > span:first-child { font-size: 16px; }
+.st-desc .pildora { min-height: 38px; font-size: 14px; }
+.st-agregar { min-height: 50px; font-size: 16px; }
+.menu button { min-height: 46px; font-size: 16px; }
+.redondo { width: 46px; height: 46px; }
+.redondo.chico { width: 38px; height: 38px; }
+.redondo.mini { width: 34px; height: 34px; }
+/* El descanso queda al centro del recuadro, igual que la ruedita para cambiarlo. */
+.editando .st-desc { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.editando .st-desc > span:last-child { display: none; }
+p.notas.lectura.vacia { min-height: 56px; }
+/* Ejercicios que se hacen primero con un lado y luego con el otro. */
+.lado-ico { position: absolute; left: 4px; bottom: 8px; width: 24px; height: 24px; padding: 0; border: 2px solid #fff; border-radius: 50%; background: linear-gradient(90deg, #fff 50%, transparent 50%); cursor: pointer; }
+.lado-ico::after { content: ""; position: absolute; inset: -12px; }
+.st-cab.doble { min-height: 50px; }
+.st-cab.doble > * { flex-direction: column; align-items: center; line-height: 1.2; }
+.st-cab .st-uni small, .st-cab small { display: block; font-size: 12.5px; opacity: .75; font-weight: 400; }
+#alerta { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; padding: 24px; background: rgba(5, 6, 10, .55); animation: velo .2s ease-out; }
+.alerta { width: 100%; max-width: 330px; padding: 22px 16px 16px; border-radius: 30px; background: rgba(58, 60, 70, .7); -webkit-backdrop-filter: blur(30px) saturate(170%); backdrop-filter: blur(30px) saturate(170%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12), 0 20px 60px rgba(0, 0, 0, .5); animation: alerta-entra .26s cubic-bezier(.3, 1.3, .5, 1); }
+.alerta b { display: block; padding: 0 10px; font-size: 17px; font-weight: 600; line-height: 1.3; }
+.alerta p { margin: 6px 0 18px; padding: 0 10px; font-size: 15px; color: var(--tenue); }
+.alerta .btn { background: rgba(255, 255, 255, .14); }
+@keyframes alerta-entra { from { opacity: 0; transform: scale(.9); } }
