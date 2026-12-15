@@ -17,11 +17,11 @@
       "screenshots": [],
       "versions": [
         {
-          "version": "1.20.0",
+          "version": "1.21.0",
           "date": "2026-12-14",
-          "localizedDescription": "En elíptica y trote los brazos ya se mueven con las piernas. Remo unilateral con el brazo unido al cuerpo, pec deck con la máquina corregida y un inicio más limpio: solo el icono.",
+          "localizedDescription": "Dibujos rehechos: en elíptica se mueven piernas y brazos y las manos agarran las palancas; en trote el pie pisa plano y las manos van cerradas; en remo unilateral el brazo izquierdo se queda quieto; pec deck sin partes transparentes.",
           "downloadURL": "https://github.com/Marii0/mi-gym/releases/download/ios/MiGym.ipa",
-          "size": 9099463,
+          "size": 9094666,
           "minOSVersion": "14.0"
         }
       ],
