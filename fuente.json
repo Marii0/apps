@@ -1,7 +1,7 @@
 {
   "name": "Apps de Mario",
   "identifier": "io.github.marii0.migym.fuente",
-  "subtitle": "My Gym y Mi Lector",
+  "subtitle": "My Gym, Mi Lector y Mi Cocina",
   "iconURL": "https://raw.githubusercontent.com/Marii0/mi-gym/main/icons/icon-512.png",
   "tintColor": "#84B03C",
   "apps": [
@@ -189,6 +189,34 @@
       "appPermissions": {
         "entitlements": [],
         "privacy": {}
+      }
+    },
+    {
+      "name": "Mi Cocina",
+      "bundleIdentifier": "io.github.marii0.micocina",
+      "developerName": "Mario",
+      "subtitle": "Recetario, semana, lista y lo cocinado",
+      "localizedDescription": "Tu recetario con cantidades exactas. Arma la semana (cosas ricas, optimizar o sencillitas), la lista de compras se hace sola y la vas palomeando, y un calendario guarda lo que cocinaste y cuánto lleva en el refri. Todo se puede editar y funciona sin internet.",
+      "iconURL": "https://raw.githubusercontent.com/Marii0/mi-gym/main/cocina/icons/icon-512.png",
+      "tintColor": "#6B9A7D",
+      "category": "lifestyle",
+      "screenshots": [],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-15",
+          "localizedDescription": "Primera versión: 42 recetas, semana en tres modos, lista de compras palomeable, calendario de lo cocinado con aviso del refri, tips y editor de recetas con foto propia.",
+          "downloadURL": "https://github.com/Marii0/mi-gym/releases/download/cocina/MiCocina.ipa",
+          "size": 869040,
+          "minOSVersion": "14.0"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {
+          "NSCameraUsageDescription": "Para tomar la foto de tu receta.",
+          "NSPhotoLibraryUsageDescription": "Para elegir la foto de tu receta."
+        }
       }
     }
   ],
