@@ -155,11 +155,17 @@
       if (tipo === 'listo') H.notification({ type: 'SUCCESS' }); else if (tipo === 'sel') H.selectionChanged(); else H.impact({ style: tipo === 'fuerte' ? 'MEDIUM' : 'LIGHT' });
     } catch (e) { /* sin vibración */ }
   }
+  // El contenido empieza debajo del encabezado de vidrio. Su alto puede cambiar después de dibujar
+  // (al abrir la app el margen de la isla llega un instante tarde), así que se vuelve a medir cada vez que cambia.
+  let conCab = false;
+  function acolchar() { const v = conCab ? (cab.offsetHeight + 4) + 'px' : ''; if (vista.style.paddingTop !== v) vista.style.paddingTop = v; }
+  if (window.ResizeObserver) { const ro = new ResizeObserver(acolchar); try { ro.observe(cab, { box: 'border-box' }); } catch (e) { ro.observe(cab); } }
+  window.addEventListener('resize', acolchar); window.addEventListener('pageshow', acolchar);
   function render(conservar, anim) {
     const y = vista.scrollTop, segs = conservar ? medirSegs(vista) : {}, p = pantalla();
     if (!conservar && /^(der|izq|arr|aba)$/.test(anim || '')) fantasma(anim, y);
     cab.innerHTML = p.cab || ''; cab.hidden = !p.cab;
-    vista.style.paddingTop = p.cab ? (cab.offsetHeight + 4) + 'px' : '';
+    conCab = !!p.cab; acolchar();
     vista.innerHTML = p.html;
     pie.innerHTML = p.pie || ''; pie.hidden = !p.pie;
     tabs.hidden = !p.tabs;
@@ -890,6 +896,7 @@
       '<label class="campo" style="margin-top:0"><span>Nombre</span><input id="ej-nombre" maxlength="60" value="' + esc(e.nombre) + '"></label>' +
       (propio ? '<label class="campo"><span>Zona</span><select id="ej-grupo">' + Object.keys(G.GRUPOS).map(g => '<option value="' + g + '"' + (e.grupo === g ? ' selected' : '') + '>' + G.GRUPOS[g] + '</option>').join('') + '</select></label>' : '') +
       '<label class="campo"><span>Tips, uno por renglón</span><textarea id="ej-tips">' + esc((e.tips || []).join('\n')) + '</textarea></label>' +
+      '<label class="interruptor" style="margin-top:14px"><span>Se hace por lado<small>Primero un lado del cuerpo y luego el otro; muestra el círculo mitad y mitad</small></span><input type="checkbox" id="ej-lado"' + (e.lado ? ' checked' : '') + '></label>' +
       '<label class="campo"><span>Imagen propia (opcional)</span><input id="ej-foto" type="file" accept="image/*"></label>' +
       '<div class="pila" style="margin-top:18px"><button class="btn primario" data-a="ej-guardar" data-id="' + esc(id || '') + '">Guardar ejercicio</button>' +
       (id && propio ? '<button class="btn peligro" data-a="ej-borrar" data-id="' + esc(id) + '">Borrar ejercicio</button>' : '') +
@@ -1659,10 +1666,10 @@
       if (!nombre) { toast('Ponle nombre al ejercicio'); return; }
       const tips = $('#ej-tips').value.split('\n').map(t => t.trim()).filter(Boolean);
       const foto = await reducirFoto($('#ej-foto').files[0]);
-      let nuevoId = null;
-      if (!id) { nuevoId = 'p' + Date.now().toString(36); c.items.push({ id: nuevoId, nombre, grupo: $('#ej-grupo').value, tips, tipo: 'i', foto: foto || '', propio: true }); }
-      else if (!G.EX[id]) { const e = c.items.find(x => x.id === id); Object.assign(e, { nombre, grupo: $('#ej-grupo').value, tips }); if (foto) e.foto = foto; }
-      else { c.cambios[id] = Object.assign({}, c.cambios[id] || {}, { nombre, tips }); if (foto) c.cambios[id].foto = foto; }
+      let nuevoId = null; const antes = id ? S.ejercicio(id).lado : '', lado = $('#ej-lado').checked ? ((id && G.EX[id] && G.EX[id].lado) || antes || 'lado') : '';
+      if (!id) { nuevoId = 'p' + Date.now().toString(36); c.items.push({ id: nuevoId, nombre, grupo: $('#ej-grupo').value, tips, tipo: 'i', foto: foto || '', propio: true, lado }); }
+      else if (!G.EX[id]) { const e = c.items.find(x => x.id === id); Object.assign(e, { nombre, grupo: $('#ej-grupo').value, tips, lado }); if (foto) e.foto = foto; }
+      else { c.cambios[id] = Object.assign({}, c.cambios[id] || {}, { nombre, tips }); if (lado !== (G.EX[id].lado || '')) c.cambios[id].lado = lado; else delete c.cambios[id].lado; if (foto) c.cambios[id].foto = foto; }
       S.tocar('custom');
       if (nuevoId && ui.pick && (ui.dia || ui.ej)) { ponerEjercicio(nuevoId); toast('Ejercicio creado y agregado'); return; }
       cerrar(); render(true); toast('Ejercicio guardado');
@@ -1967,6 +1974,7 @@
   render();
   // Pantalla de carga: se queda un momento y se va con una transición.
   const carga = $('#carga');
+  [120, 400, 1000, 2000].forEach(t => setTimeout(acolchar, t));
   if (carga) setTimeout(() => { carga.classList.add('fuera'); animar(vista, 'fade'); setTimeout(() => carga.remove(), 450); }, 1100);
   if (corriendo()) { if (st().timer.fin > Date.now()) tickT = setInterval(tick, 200); else { st().timer.fin = 0; S.guardar(); } }
   if (vuelta) alVolverDeGoogle(vuelta); else automatico();
