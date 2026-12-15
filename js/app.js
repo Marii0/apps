@@ -1972,10 +1972,10 @@
   // Sin la barra de flechitas de Apple sobre el teclado: la app pone su propio botón "Listo".
   try { const K = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Keyboard; if (K && K.setAccessoryBarVisible) K.setAccessoryBarVisible({ isVisible: false }).catch(() => {}); } catch (e) { /* navegador */ }
   render();
-  // Pantalla de carga: se queda un momento y se va con una transición.
+  // Al abrir: solo el icono al centro, que se desvanece sobre la app ya dibujada.
   const carga = $('#carga');
   [120, 400, 1000, 2000].forEach(t => setTimeout(acolchar, t));
-  if (carga) setTimeout(() => { carga.classList.add('fuera'); animar(vista, 'fade'); setTimeout(() => carga.remove(), 450); }, 1100);
+  if (carga) setTimeout(() => { carga.classList.add('fuera'); setTimeout(() => carga.remove(), 700); }, 350);
   if (corriendo()) { if (st().timer.fin > Date.now()) tickT = setInterval(tick, 200); else { st().timer.fin = 0; S.guardar(); } }
   if (vuelta) alVolverDeGoogle(vuelta); else automatico();
 })();

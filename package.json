@@ -1,6 +1,6 @@
 {
   "name": "mi-gym",
-  "version": "1.19.0",
+  "version": "1.20.0",
   "private": true,
   "description": "My Gym: app de rutina de gym. Este archivo solo se usa para compilar la app nativa de iOS.",
   "scripts": {
