@@ -46,7 +46,7 @@
   }
   function fotoGrande(e) {
     const f = S.fotos(e);
-    return '<div class="foto">' + (f.length ? f.map(u => '<img alt="" src="' + esc(u) + '">').join('') : '<span class="sin">Sin foto</span>') + '</div>';
+    return '<div class="foto' + (f.length === 3 ? ' n3' : '') + '">' + (f.length ? f.map(u => '<img alt="" src="' + esc(u) + '">').join('') : '<span class="sin">Sin foto</span>') + '</div>';
   }
   // "4 series, 10 repeticiones, 50 lb" (como resumen de un ejercicio de la rutina)
   function resumenItem(it) {
