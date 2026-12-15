@@ -17,11 +17,11 @@
       "screenshots": [],
       "versions": [
         {
-          "version": "1.17.0",
+          "version": "1.18.0",
           "date": "2026-12-14",
-          "localizedDescription": "Dibujos nuevos: cardio con el mismo estilo que los demás, remo unilateral en máquina y prensa horizontal. Icono para los ejercicios que se hacen por lado, millas o kilómetros desde el ejercicio, vidrio más transparente y varios arreglos.",
+          "localizedDescription": "Dibujos rehechos: elíptica, trote, caminadora, escaladora, remo unilateral y pec deck. Ya puedes ponerle el círculo de lados a cualquier ejercicio. Arreglado el encabezado que tapaba la semana al abrir la app.",
           "downloadURL": "https://github.com/Marii0/mi-gym/releases/download/ios/MiGym.ipa",
-          "size": 9027385,
+          "size": 9100582,
           "minOSVersion": "14.0"
         }
       ],
