@@ -106,6 +106,7 @@ final class VozIA: NSObject, URLSessionDownloadDelegate {
             var m = generar(p.texto, idioma: p.idioma, voz: voz, vel: p.susurro ? vel * 0.94 : vel)
             if m.isEmpty { continue }
             m = VozIA.recortar(m, frecuencia: frecuencia)
+            m = VozIA.emparejar(m, frecuencia: frecuencia)
             if p.susurro { m = Susurro.aplicar(m) }
             if !todo.isEmpty { todo.append(contentsOf: [Float](repeating: 0, count: Int(frecuencia * pausaPendiente))) }
             todo.append(contentsOf: m)
@@ -142,6 +143,39 @@ final class VozIA: NSObject, URLSessionDownloadDelegate {
         case "—", "–": return 0.2
         default: return 0.3
         }
+    }
+
+    /// Empareja el volumen. La voz genera unas frases más fuertes que otras (las cortas salen hasta el doble de fuertes):
+    /// se mide qué tan fuerte suena la parte hablada de cada una y todas se llevan al mismo nivel.
+    static func emparejar(_ m: [Float], frecuencia: Double, nivel objetivo: Float = 0.1) -> [Float] {
+        let v = max(1, Int(frecuencia * 0.01))
+        let n = m.count / v
+        if n < 4 { return m }
+        var energia = [Float](repeating: 0, count: n)   // potencia media de cada ventana de 10 ms
+        var pico: Float = 0, maximo: Float = 0
+        m.withUnsafeBufferPointer { x in
+            for k in 0..<n {
+                var suma: Float = 0
+                let base = k * v
+                for j in 0..<v {
+                    let a = x[base + j]
+                    suma += a * a
+                    if abs(a) > maximo { maximo = abs(a) }
+                }
+                energia[k] = suma / Float(v)
+                if energia[k] > pico { pico = energia[k] }
+            }
+        }
+        // Solo cuentan las ventanas donde hay voz (más del 10 % del nivel más alto)
+        var suma: Float = 0
+        var cuenta = 0
+        for k in 0..<n where energia[k] > pico * 0.01 { suma += energia[k]; cuenta += 1 }
+        guard cuenta > 0, maximo > 0 else { return m }
+        let nivel = (suma / Float(cuenta)).squareRoot()
+        guard nivel > 0.0005 else { return m }
+        var g = min(max(objetivo / nivel, 0.4), 3.0)
+        g = min(g, 0.97 / maximo)   // sin saturar
+        return m.map { $0 * g }
     }
 
     /// Quita el silencio del principio y del final del audio, dejando un margen cortito y un fundido para que no truene.
