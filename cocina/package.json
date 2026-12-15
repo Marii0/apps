@@ -1,0 +1,17 @@
+{
+  "name": "mi-cocina",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Mi Cocina: recetario, plan de la semana, lista de compras y calendario de lo cocinado. Este archivo solo se usa para compilar la app nativa de iOS.",
+  "scripts": {
+    "www": "node native/copiar-www.js",
+    "ios": "npm run www && npx cap add ios && node native/ajustar-ios.js && npx cap sync ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "7.6.10",
+    "@capacitor/ios": "7.6.10"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "7.6.10"
+  }
+}

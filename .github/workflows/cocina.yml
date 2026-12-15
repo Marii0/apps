@@ -1,0 +1,71 @@
+# Compila Mi Cocina (el recetario) en una Mac de GitHub y publica MiCocina.ipa
+# en "Releases" con la etiqueta "cocina". El .ipa sale sin firma: SideStore lo firma al instalarlo.
+name: Mi Cocina para iPhone
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/cocina.yml'
+      - 'cocina/**'
+      - '!cocina/LEEME.md'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cocina
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: cocina
+
+jobs:
+  ipa:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Instalar Capacitor
+        run: npm install --no-audit --no-fund
+
+      - name: Generar el proyecto de iOS
+        run: npm run ios
+
+      - name: Compilar sin firma
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release \
+            -sdk iphoneos -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build > build.log 2>&1 || { grep -n "error:" build.log | head -40; tail -40 build.log; exit 1; }
+          tail -3 build.log
+
+      - name: Empaquetar MiCocina.ipa
+        run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qry MiCocina.ipa Payload
+          ls -la MiCocina.ipa
+          echo "TAMANO=$(stat -f%z MiCocina.ipa)" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MiCocina-ipa
+          path: cocina/MiCocina.ipa
+
+      - name: Publicar la descarga
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete cocina --yes --cleanup-tag || true
+          sleep 3
+          gh release create cocina MiCocina.ipa --target "$GITHUB_SHA" --title "Mi Cocina para iPhone" \
+            --notes "MiCocina.ipa sin firma (${TAMANO} bytes). Se instala con SideStore desde la fuente de este repositorio."

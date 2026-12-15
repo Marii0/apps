@@ -1,0 +1,10 @@
+{
+  "appId": "io.github.marii0.micocina",
+  "appName": "Mi Cocina",
+  "webDir": "www",
+  "backgroundColor": "#FCF7EC",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#FCF7EC"
+  }
+}
