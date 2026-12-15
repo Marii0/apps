@@ -19,9 +19,9 @@ Guarda todo en el teléfono, funciona sin internet y, cuando hay conexión, sube
 
 **App nativa de iPhone (archivo .ipa).** Es la principal. Avisa con sonido aunque el iPhone esté bloqueado.
 Se compila sola en GitHub cada vez que cambia el código y queda en
-<https://github.com/Marii0/mi-gym/releases/download/ios/MiGym.ipa>.
+<https://github.com/Marii0/apps/releases/download/ios/MiGym.ipa>.
 
-**App web.** La misma app en <https://marii0.github.io/mi-gym/>; sirve como respaldo y para probar cambios rápido.
+**App web.** La misma app en <https://marii0.github.io/apps/>; sirve como respaldo y para probar cambios rápido.
 
 ## Instalar la app nativa desde Windows (gratis)
 

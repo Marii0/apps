@@ -29,7 +29,7 @@ Al abrir un libro, si en el Kindle vas en otra parte, la app te pregunta si quie
 El servidor gratuito de KOReader se cae seguido. `servidor/` trae uno propio que habla igual (`sincro.py`, solo Python y SQLite) más Caddy para el HTTPS con un certificado gratuito de Let's Encrypt. Se instala en la máquina de Google Cloud pegando esto en **Cloud Shell** (botón `>_` de console.cloud.google.com):
 
 ```
-curl -fsSL https://raw.githubusercontent.com/Marii0/mi-gym/main/lector/servidor/instalar.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Marii0/apps/main/lector/servidor/instalar.sh | bash
 ```
 
 Al final imprime la dirección (`https://IP-con-guiones.sslip.io` o con `:7443` si la VPN ya usa el 443). Esa dirección va en Mi Lector (Ajustes › Kindle · KOReader › Servidor) y en KOReader (Sincronización de progreso › Servidor de sincronización personalizado). Si la IP de la máquina cambia, hay que volver a correr el comando y poner la dirección nueva.
@@ -71,7 +71,7 @@ Las voces "Básicas" suenan robóticas. En el iPhone ve a **Ajustes › Accesibi
 ## Instalar
 
 La app se compila sola en GitHub cada vez que cambia algo en `lector/` (pestaña Actions) y queda en
-<https://github.com/Marii0/mi-gym/releases/download/lector/MiLector.ipa>.
+<https://github.com/Marii0/apps/releases/download/lector/MiLector.ipa>.
 
 Aparece en SideStore dentro de la misma fuente de My Gym (`fuente.json`): abre SideStore › Browse, busca **Mi Lector** e instálala.
 Con un Apple ID gratuito caben 3 apps a la vez (contando SideStore).

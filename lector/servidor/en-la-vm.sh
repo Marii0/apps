@@ -4,7 +4,7 @@
 set -euo pipefail
 IP="${1:?Falta la IP pública}"
 HOST="$(echo "$IP" | tr . -).sslip.io"
-REPO="https://raw.githubusercontent.com/Marii0/mi-gym/main/lector/servidor"
+REPO="https://raw.githubusercontent.com/Marii0/apps/main/lector/servidor"
 
 echo "== Instalando la sincronización en $(hostname) =="
 export DEBIAN_FRONTEND=noninteractive

@@ -1,9 +1,9 @@
 #!/bin/bash
 # Pégalo en Cloud Shell (el botón >_ de console.cloud.google.com):
-#   curl -fsSL https://raw.githubusercontent.com/Marii0/mi-gym/main/lector/servidor/instalar.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/Marii0/apps/main/lector/servidor/instalar.sh | bash
 # Busca tu máquina, abre los puertos que hacen falta y le instala el servidor de sincronización.
 set -euo pipefail
-REPO="https://raw.githubusercontent.com/Marii0/mi-gym/main/lector/servidor"
+REPO="https://raw.githubusercontent.com/Marii0/apps/main/lector/servidor"
 
 PROYECTO="$(gcloud config get-value project 2>/dev/null || true)"
 if [ -z "$PROYECTO" ] || [ "$PROYECTO" = "(unset)" ]; then

@@ -2,7 +2,7 @@
   "name": "Apps de Mario",
   "identifier": "io.github.marii0.migym.fuente",
   "subtitle": "My Gym, Mi Lector y Mi Cocina",
-  "iconURL": "https://raw.githubusercontent.com/Marii0/mi-gym/main/icons/icon-512.png",
+  "iconURL": "https://raw.githubusercontent.com/Marii0/apps/main/icons/icon-512.png",
   "tintColor": "#84B03C",
   "apps": [
     {
@@ -11,7 +11,7 @@
       "developerName": "Mario",
       "subtitle": "Rutina, descansos y calendario",
       "localizedDescription": "Rutina de gym a tu medida, descansos con pitido, calendario de entrenamientos y copia en tu Google Drive.",
-      "iconURL": "https://raw.githubusercontent.com/Marii0/mi-gym/main/icons/icon-512.png",
+      "iconURL": "https://raw.githubusercontent.com/Marii0/apps/main/icons/icon-512.png",
       "tintColor": "#84B03C",
       "category": "other",
       "screenshots": [],
@@ -20,7 +20,7 @@
           "version": "1.21.0",
           "date": "2026-12-14",
           "localizedDescription": "Dibujos rehechos: en elíptica se mueven piernas y brazos y las manos agarran las palancas; en trote el pie pisa plano y las manos van cerradas; en remo unilateral el brazo izquierdo se queda quieto; pec deck sin partes transparentes.",
-          "downloadURL": "https://github.com/Marii0/mi-gym/releases/download/ios/MiGym.ipa",
+          "downloadURL": "https://github.com/Marii0/apps/releases/download/ios/MiGym.ipa",
           "size": 9094666,
           "minOSVersion": "14.0"
         }
@@ -36,7 +36,7 @@
       "developerName": "Mario",
       "subtitle": "Tus libros en voz alta, sin internet",
       "localizedDescription": "Agrega un PDF, EPUB o TXT y escúchalo con voz de mujer o de hombre. Funciona sin internet y con la pantalla bloqueada, resalta lo que va leyendo, recuerda dónde te quedaste y tiene velocidad, índice y temporizador para dormir.",
-      "iconURL": "https://raw.githubusercontent.com/Marii0/mi-gym/main/lector/icons/icon-512.png",
+      "iconURL": "https://raw.githubusercontent.com/Marii0/apps/main/lector/icons/icon-512.png",
       "tintColor": "#EAA75C",
       "category": "reference",
       "screenshots": [],
@@ -45,7 +45,7 @@
           "version": "1.9.2",
           "date": "2026-12-14",
           "localizedDescription": "Volumen parejo: la voz ya no sube y baja de un enunciado a otro. Sin la burbuja detrás de la isla dinámica, sin pausas largas entre enunciados, pausa correcta en la pantalla de bloqueo e interruptor para leer todo con el acento del libro.",
-          "downloadURL": "https://github.com/Marii0/mi-gym/releases/download/lector/MiLector.ipa",
+          "downloadURL": "https://github.com/Marii0/apps/releases/download/lector/MiLector.ipa",
           "size": 13646136,
           "minOSVersion": "14.0"
         },
@@ -53,7 +53,7 @@
           "version": "1.9.1",
           "date": "2026-12-14",
           "localizedDescription": "Se quitó la burbuja vacía que se asomaba detrás de la isla dinámica. Incluye lo de la 1.9.0: sin pausas largas entre enunciados, pausa correcta en la pantalla de bloqueo e interruptor para leer todo con el acento del libro.",
-          "downloadURL": "https://github.com/Marii0/mi-gym/releases/download/lector/MiLector.ipa",
+          "downloadURL": "https://github.com/Marii0/apps/releases/download/lector/MiLector.ipa",
           "size": 13645330,
           "minOSVersion": "14.0"
         },
@@ -61,7 +61,7 @@
           "version": "1.9.0",
           "date": "2026-12-14",
           "localizedDescription": "Sin pausas largas entre enunciados, el control de la pantalla de bloqueo ya marca bien la pausa, el play suena al instante al abrir un libro, y un interruptor nuevo en Voz para leer las palabras en otro idioma con el acento del libro.",
-          "downloadURL": "https://github.com/Marii0/mi-gym/releases/download/lector/MiLector.ipa",
+          "downloadURL": "https://github.com/Marii0/apps/releases/download/lector/MiLector.ipa",
           "size": 13645222,
           "minOSVersion": "14.0"
         },
@@ -69,7 +69,7 @@
           "version": "1.8.0",
           "date": "2026-12-10",
           "localizedDescription": "Play al instante después de pausar, la primera frase suena más rápido, el botón ya no se queda al revés y los números romanos (Apple II, siglo XIX) se leen bien.",
-          "downloadURL": "https://github.com/Marii0/mi-gym/releases/download/lector/MiLector.ipa",
+          "downloadURL": "https://github.com/Marii0/apps/releases/download/lector/MiLector.ipa",
           "size": 13634707,
           "minOSVersion": "14.0"
         },
@@ -77,7 +77,7 @@
           "version": "1.7.6",
           "date": "2026-12-09",
           "localizedDescription": "Si en el Kindle vas más adelante, al abrir el libro siempre te ofrece ir ahí.",
-          "downloadURL": "https://github.com/Marii0/mi-gym/releases/download/lector/MiLector.ipa",
+          "downloadURL": "https://github.com/Marii0/apps/releases/download/lector/MiLector.ipa",
           "size": 13630890,
           "minOSVersion": "14.0"
         },
@@ -85,7 +85,7 @@
           "version": "1.7.5",
           "date": "2026-12-09",
           "localizedDescription": "Los libros que bajas del Kindle empiezan donde vas allá, y al abrir un libro te ofrece ir a tu avance del Kindle aunque KOReader no lo haya sincronizado.",
-          "downloadURL": "https://github.com/Marii0/mi-gym/releases/download/lector/MiLector.ipa",
+          "downloadURL": "https://github.com/Marii0/apps/releases/download/lector/MiLector.ipa",
           "size": 13630733,
           "minOSVersion": "14.0"
         },
@@ -93,7 +93,7 @@
           "version": "1.7.4",
           "date": "2026-12-09",
           "localizedDescription": "Lo que estás leyendo en el Kindle aparece en Inicio («Leyendo en el Kindle») y en Biblioteca (también «Recientes del Kindle»), aunque no esté en ninguna colección. Requiere el plugin de KOReader nuevo.",
-          "downloadURL": "https://github.com/Marii0/mi-gym/releases/download/lector/MiLector.ipa",
+          "downloadURL": "https://github.com/Marii0/apps/releases/download/lector/MiLector.ipa",
           "size": 13630177,
           "minOSVersion": "14.0"
         },
@@ -101,7 +101,7 @@
           "version": "1.7.3",
           "date": "2026-12-09",
           "localizedDescription": "Arreglo: las colecciones vacías del Kindle (Favoritos, To Be Read) trababan la app en el logo y la sincronización.",
-          "downloadURL": "https://github.com/Marii0/mi-gym/releases/download/lector/MiLector.ipa",
+          "downloadURL": "https://github.com/Marii0/apps/releases/download/lector/MiLector.ipa",
           "size": 13629882,
           "minOSVersion": "14.0"
         },
@@ -109,7 +109,7 @@
           "version": "1.7.2",
           "date": "2026-12-09",
           "localizedDescription": "Arreglo: la app se podía quedar atorada en el logo al abrirla después de actualizar.",
-          "downloadURL": "https://github.com/Marii0/mi-gym/releases/download/lector/MiLector.ipa",
+          "downloadURL": "https://github.com/Marii0/apps/releases/download/lector/MiLector.ipa",
           "size": 13629572,
           "minOSVersion": "14.0"
         },
@@ -117,7 +117,7 @@
           "version": "1.7.1",
           "date": "2026-12-09",
           "localizedDescription": "Texto tachado: se ve tachado y la voz avisa «tachado:», lo salta o lo lee normal (en Voz). Las preguntas suenan más como pregunta, también cuando llevan palabras en otro idioma.",
-          "downloadURL": "https://github.com/Marii0/mi-gym/releases/download/lector/MiLector.ipa",
+          "downloadURL": "https://github.com/Marii0/apps/releases/download/lector/MiLector.ipa",
           "size": 13628698,
           "minOSVersion": "14.0"
         },
@@ -125,7 +125,7 @@
           "version": "1.7.0",
           "date": "2026-12-09",
           "localizedDescription": "Susurros: cuando el libro dice que un personaje susurra, la voz de IA lo dice en susurro (sin internet). Texto tachado: se ve tachado y la voz avisa «tachado:», lo salta o lo lee normal. Las preguntas suenan más como pregunta.",
-          "downloadURL": "https://github.com/Marii0/mi-gym/releases/download/lector/MiLector.ipa",
+          "downloadURL": "https://github.com/Marii0/apps/releases/download/lector/MiLector.ipa",
           "size": 13630458,
           "minOSVersion": "14.0"
         },
@@ -133,7 +133,7 @@
           "version": "1.6.0",
           "date": "2026-12-09",
           "localizedDescription": "Voces de IA (Supertonic 3) dentro del iPhone: 10 voces naturales que funcionan sin internet. La misma voz dice bien lo que esté en inglés o francés. Se bajan una vez (145 MB) desde Voz.",
-          "downloadURL": "https://github.com/Marii0/mi-gym/releases/download/lector/MiLector.ipa",
+          "downloadURL": "https://github.com/Marii0/apps/releases/download/lector/MiLector.ipa",
           "size": 13619575,
           "minOSVersion": "14.0"
         },
@@ -141,7 +141,7 @@
           "version": "1.5.0",
           "date": "2026-12-09",
           "localizedDescription": "Pestaña Biblioteca con colecciones (tuyas y las de tu Kindle), filtros y orden. Menú ⋯ arreglado y al mantener presionado un libro: marcar como terminado, agregar a colección, editar título y autor.",
-          "downloadURL": "https://github.com/Marii0/mi-gym/releases/download/lector/MiLector.ipa",
+          "downloadURL": "https://github.com/Marii0/apps/releases/download/lector/MiLector.ipa",
           "size": 3580665,
           "minOSVersion": "14.0"
         },
@@ -149,7 +149,7 @@
           "version": "1.4.0",
           "date": "2026-12-09",
           "localizedDescription": "Pasa los libros entre el iPhone y el Kindle a través de tu servidor: lo que agregas aquí se sube solo, y lo que subes desde KOReader (Almacenamiento en la nube › WebDAV) se baja solo aquí.",
-          "downloadURL": "https://github.com/Marii0/mi-gym/releases/download/lector/MiLector.ipa",
+          "downloadURL": "https://github.com/Marii0/apps/releases/download/lector/MiLector.ipa",
           "size": 3575191,
           "minOSVersion": "14.0"
         },
@@ -157,7 +157,7 @@
           "version": "1.3.0",
           "date": "2026-12-09",
           "localizedDescription": "Sincronización con KOReader: el avance de cada libro pasa entre el Kindle y el iPhone usando la cuenta de «Sincronización de progreso» de KOReader (Ajustes › Kindle · KOReader).",
-          "downloadURL": "https://github.com/Marii0/mi-gym/releases/download/lector/MiLector.ipa",
+          "downloadURL": "https://github.com/Marii0/apps/releases/download/lector/MiLector.ipa",
           "size": 3572698,
           "minOSVersion": "14.0"
         },
@@ -165,7 +165,7 @@
           "version": "1.2.0",
           "date": "2026-12-09",
           "localizedDescription": "Las palabras en inglés o francés dentro de un libro en español las dice la misma voz, bien pronunciadas («weekend» suena «uíkend»). Se puede cambiar a «Voz del idioma» en Voz.",
-          "downloadURL": "https://github.com/Marii0/mi-gym/releases/download/lector/MiLector.ipa",
+          "downloadURL": "https://github.com/Marii0/apps/releases/download/lector/MiLector.ipa",
           "size": 3566127,
           "minOSVersion": "14.0"
         },
@@ -173,7 +173,7 @@
           "version": "1.1.0",
           "date": "2026-12-09",
           "localizedDescription": "Varios idiomas: escoges si el libro está en español, inglés o francés, y las palabras o frases en otro idioma se leen con una voz de ese idioma (se ven subrayadas).",
-          "downloadURL": "https://github.com/Marii0/mi-gym/releases/download/lector/MiLector.ipa",
+          "downloadURL": "https://github.com/Marii0/apps/releases/download/lector/MiLector.ipa",
           "size": 3213264,
           "minOSVersion": "14.0"
         },
@@ -181,7 +181,7 @@
           "version": "1.0.0",
           "date": "2026-12-09",
           "localizedDescription": "Primera versión: biblioteca, lector con resaltado, voces del iPhone de mujer y hombre, velocidad, índice y temporizador.",
-          "downloadURL": "https://github.com/Marii0/mi-gym/releases/download/lector/MiLector.ipa",
+          "downloadURL": "https://github.com/Marii0/apps/releases/download/lector/MiLector.ipa",
           "size": 2631603,
           "minOSVersion": "14.0"
         }
@@ -197,7 +197,7 @@
       "developerName": "Mario",
       "subtitle": "Recetario, semana, lista y lo cocinado",
       "localizedDescription": "Tu recetario con cantidades exactas. Arma la semana (cosas ricas, optimizar o sencillitas), la lista de compras se hace sola y la vas palomeando, y un calendario guarda lo que cocinaste y cuánto lleva en el refri. Todo se puede editar y funciona sin internet.",
-      "iconURL": "https://raw.githubusercontent.com/Marii0/mi-gym/main/cocina/icons/icon-512.png",
+      "iconURL": "https://raw.githubusercontent.com/Marii0/apps/main/cocina/icons/icon-512.png",
       "tintColor": "#6B9A7D",
       "category": "lifestyle",
       "screenshots": [],
@@ -206,7 +206,7 @@
           "version": "1.0.0",
           "date": "2026-12-15",
           "localizedDescription": "Primera versión: 42 recetas, semana en tres modos, lista de compras palomeable, calendario de lo cocinado con aviso del refri, tips y editor de recetas con foto propia.",
-          "downloadURL": "https://github.com/Marii0/mi-gym/releases/download/cocina/MiCocina.ipa",
+          "downloadURL": "https://github.com/Marii0/apps/releases/download/cocina/MiCocina.ipa",
           "size": 869040,
           "minOSVersion": "14.0"
         }

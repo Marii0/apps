@@ -36,7 +36,7 @@ local MiLector = WidgetContainer:extend{
 local EXTENSIONES = { pdf = true, epub = true, txt = true }
 -- Versión del plugin. Al sincronizar revisa si hay una más nueva en GitHub y se actualiza solo.
 local VERSION = 3
-local URL_PLUGIN = "https://raw.githubusercontent.com/Marii0/mi-gym/main/lector/kindle/milector.koplugin/main.lua"
+local URL_PLUGIN = "https://raw.githubusercontent.com/Marii0/apps/main/lector/kindle/milector.koplugin/main.lua"
 
 function MiLector:init()
     self.ajustes = G_reader_settings:readSetting("milector") or {}
