@@ -42,6 +42,14 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.9.1",
+          "date": "2026-12-14",
+          "localizedDescription": "Se quitó la burbuja vacía que se asomaba detrás de la isla dinámica. Incluye lo de la 1.9.0: sin pausas largas entre enunciados, pausa correcta en la pantalla de bloqueo e interruptor para leer todo con el acento del libro.",
+          "downloadURL": "https://github.com/Marii0/mi-gym/releases/download/lector/MiLector.ipa",
+          "size": 13645330,
+          "minOSVersion": "14.0"
+        },
+        {
           "version": "1.9.0",
           "date": "2026-12-14",
           "localizedDescription": "Sin pausas largas entre enunciados, el control de la pantalla de bloqueo ya marca bien la pausa, el play suena al instante al abrir un libro, y un interruptor nuevo en Voz para leer las palabras en otro idioma con el acento del libro.",
