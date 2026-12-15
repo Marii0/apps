@@ -22,10 +22,16 @@ defaults:
   run:
     working-directory: cocina
 
+# Se lanza en dos tipos de Mac a la vez porque a veces GitHub se queda sin máquinas de un tipo
+# y cancela el trabajo sin haberlo empezado. La primera que termina publica; la otra publica lo mismo encima.
 jobs:
   ipa:
-    runs-on: macos-15
-    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-15, macos-15-intel]
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
 
@@ -58,7 +64,7 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: MiCocina-ipa
+          name: MiCocina-ipa-${{ matrix.mac }}
           path: cocina/MiCocina.ipa
 
       - name: Publicar la descarga
