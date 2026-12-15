@@ -4,6 +4,9 @@ import Foundation
 import AVFoundation
 import SherpaOnnxC
 
+/// Un pedazo de oración para la voz de IA: su texto, su idioma, si va susurrado y si va pegado al que sigue.
+typealias PedazoVoz = (texto: String, idioma: String, susurro: Bool, pegado: Bool)
+
 final class VozIA: NSObject, URLSessionDownloadDelegate {
     static let shared = VozIA()
 
@@ -93,25 +96,85 @@ final class VozIA: NSObject, URLSessionDownloadDelegate {
         return soportados.contains(c) ? c : "es"
     }
 
-    /// Junta pedazos (cada uno en su idioma) en un solo buffer de audio, con una pausita entre ellos.
-    func buffer(pedazos: [(texto: String, idioma: String, susurro: Bool)], voz: Int, vel: Float) -> AVAudioPCMBuffer? {
+    /// Junta pedazos (cada uno en su idioma) en un solo audio. La voz deja de 0.3 a 0.7 s de silencio al principio y al
+    /// final de cada pedazo: se recorta, y las pausas se ponen aquí a la medida (cortita dentro de la frase, `pausaFinal` al terminar).
+    func buffer(pedazos: [PedazoVoz], voz: Int, vel: Float, pausaFinal: Double = 0) -> AVAudioPCMBuffer? {
         var todo: [Float] = []
-        let pausa = [Float](repeating: 0, count: Int(frecuencia * 0.06))
-        for (k, p) in pedazos.enumerated() {
+        let ritmo = Double(max(vel, 0.5))
+        var pausaPendiente = 0.0
+        for p in pedazos {
             var m = generar(p.texto, idioma: p.idioma, voz: voz, vel: p.susurro ? vel * 0.94 : vel)
             if m.isEmpty { continue }
+            m = VozIA.recortar(m, frecuencia: frecuencia)
             if p.susurro { m = Susurro.aplicar(m) }
-            if k > 0 && !todo.isEmpty { todo.append(contentsOf: pausa) }
+            if !todo.isEmpty { todo.append(contentsOf: [Float](repeating: 0, count: Int(frecuencia * pausaPendiente))) }
             todo.append(contentsOf: m)
+            // "pegado": la frase sigue de corrido en otro idioma (la coma la puso la app), casi sin pausa.
+            pausaPendiente = p.pegado ? 0.03 : VozIA.pausaPorSigno(p.texto) / ritmo
         }
         if todo.isEmpty { return nil }
-        guard let fmt = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: frecuencia, channels: 1, interleaved: false),
+        if pausaFinal > 0 { todo.append(contentsOf: [Float](repeating: 0, count: Int(frecuencia * pausaFinal))) }
+        return VozIA.aBuffer(todo, frecuencia: frecuencia)
+    }
+
+    static func aBuffer(_ todo: [Float], frecuencia: Double) -> AVAudioPCMBuffer? {
+        guard !todo.isEmpty, let fmt = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: frecuencia, channels: 1, interleaved: false),
               let b = AVAudioPCMBuffer(pcmFormat: fmt, frameCapacity: AVAudioFrameCount(todo.count)) else { return nil }
         b.frameLength = AVAudioFrameCount(todo.count)
         todo.withUnsafeBufferPointer { src in
-            if let dst = b.floatChannelData?[0], let s = src.baseAddress { dst.update(from: s, count: todo.count) }
+            if let dst = b.floatChannelData?[0], let o = src.baseAddress { dst.update(from: o, count: todo.count) }
         }
         return b
+    }
+
+    func silencio(_ segundos: Double) -> AVAudioPCMBuffer? {
+        VozIA.aBuffer([Float](repeating: 0, count: max(64, Int(frecuencia * segundos))), frecuencia: frecuencia)
+    }
+
+    /// Pausa natural (a velocidad 1×) según el signo con que termina el texto.
+    static func pausaPorSigno(_ texto: String) -> Double {
+        let cierres = CharacterSet(charactersIn: "\"'”»’)]›").union(.whitespacesAndNewlines)
+        guard let u = texto.trimmingCharacters(in: cierres).last else { return 0.2 }
+        switch u {
+        case ".", "!", "?", "…": return 0.38
+        case ":", ";": return 0.26
+        case ",": return 0.16
+        case "—", "–": return 0.2
+        default: return 0.3
+        }
+    }
+
+    /// Quita el silencio del principio y del final del audio, dejando un margen cortito y un fundido para que no truene.
+    static func recortar(_ m: [Float], frecuencia: Double) -> [Float] {
+        let v = max(1, Int(frecuencia * 0.01))   // ventanas de 10 ms
+        let n = m.count / v
+        if n < 8 { return m }
+        var energia = [Float](repeating: 0, count: n)
+        var pico: Float = 0
+        m.withUnsafeBufferPointer { x in
+            for k in 0..<n {
+                var suma: Float = 0
+                let base = k * v
+                for j in 0..<v { let a = x[base + j]; suma += a * a }
+                let r = (suma / Float(v)).squareRoot()
+                energia[k] = r
+                if r > pico { pico = r }
+            }
+        }
+        let umbral = max(0.0015, pico * 0.01)
+        guard let a = energia.firstIndex(where: { $0 > umbral }), let b = energia.lastIndex(where: { $0 > umbral }) else { return m }
+        let ini = max(0, (a - 2) * v), fin = min(m.count, (b + 1 + 4) * v)
+        if fin - ini < v { return m }
+        var r = Array(m[ini..<fin])
+        let f = min(r.count / 2, Int(frecuencia * 0.005))
+        if f > 0 {
+            for k in 0..<f {
+                let g = Float(k) / Float(f)
+                r[k] *= g
+                r[r.count - 1 - k] *= g
+            }
+        }
+        return r
     }
 
     // MARK: - Descarga

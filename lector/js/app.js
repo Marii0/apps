@@ -5,7 +5,7 @@ import { dividir, detectar, cargarDiccionarios, IDIOMAS_DETECTABLES, cargarPronu
 import { Voz } from './voz.js';
 import { Sync, SERVIDOR_KOREADER } from './kosync.js';
 
-const VERSION = '1.8.0';
+const VERSION = '1.9.0';
 const LPS = 14.5;          // letras por segundo a velocidad 1× (para estimar tiempos)
 const BL = 40;             // párrafos por bloque al pintar el texto
 
@@ -240,9 +240,11 @@ function arreglarPiezas(ps) {
     const abre = /[\s—―–«“"‹¿¡(\[]+$/.exec(r[j][0]);
     if (abre && /[\p{L}\p{N}]/u.test(r[j][0].slice(0, abre.index))) { r[j + 1][0] = abre[0].trim() + r[j + 1][0]; r[j][0] = r[j][0].slice(0, abre.index); }
     const s = r[j][0].replace(/\s+$/, '');
-    r[j][0] = /[,.;:!?…»”")\]]$/.test(s) ? s : s + ',';
+    // Sin signo: la frase sigue de corrido. Se pone una coma (para que la voz no baje el tono) y se marca "pegado"
+    // para que no haya pausa entre un pedazo y otro.
+    if (/[,.;:!?…»”")\]]$/.test(s)) r[j][0] = s; else { r[j][0] = s + ','; r[j][3] = 1; }
   }
-  return r.map(p => [p[0].trim(), p[1], p[2]]).filter(p => p[0]);
+  return r.map(p => [p[0].trim(), p[1], p[2], p[3] ? 1 : 0]).filter(p => p[0]);
 }
 // Pasa una posición de lo que dijo la voz a la posición en el texto que se ve.
 function posicionVista(i, ini, len) {
@@ -701,17 +703,40 @@ async function cargarLibro(id) {
   return L;
 }
 
-async function asegurarCargado() {
-  if (est.cargado === L.meta.id) return;
-  const e = await Voz.estado().catch(() => ({}));
-  if (e.sonando && e.libro !== L.meta.id) await Voz.pausar();
-  await Voz.cargar({ libro: L.meta.id, oraciones: L.ors.map(o => o.t), titulo: L.meta.titulo, autor: L.meta.autor, portada: L.meta.portada || '', capitulos: L.caps.map(c => ({ t: c.t, i: c.i })),
-    partes: Object.keys(L.voz).map(k => ({ i: +k, s: L.voz[k] })),
-    dichos: Object.keys(L.dichos).map(k => ({ i: +k, t: L.dichos[k] })),
-    piezasIA: Object.keys(L.piezas).map(k => ({ i: +k, p: L.piezas[k] })),
-    idioma: idiomaLibro() });
-  await Voz.config(configVoz());
-  est.cargado = L.meta.id;
+let cargando = null;
+function asegurarCargado() {
+  const id = L.meta.id;
+  if (est.cargado === id) return Promise.resolve();
+  if (cargando && cargando.id === id) return cargando.p;
+  const p = (async () => {
+    const e = await Voz.estado().catch(() => ({}));
+    if (e.sonando && e.libro !== id) await Voz.pausar();
+    // Oraciones con las que termina un párrafo: ahí la pausa es más larga
+    const finPar = [];
+    for (let k = 0; k < L.ors.length; k++) if (k + 1 >= L.ors.length || L.ors[k + 1].p !== L.ors[k].p) finPar.push(k);
+    await Voz.cargar({ libro: id, oraciones: L.ors.map(o => o.t), titulo: L.meta.titulo, autor: L.meta.autor, portada: L.meta.portada || '', capitulos: L.caps.map(c => ({ t: c.t, i: c.i })),
+      partes: Object.keys(L.voz).map(k => ({ i: +k, s: L.voz[k] })),
+      dichos: Object.keys(L.dichos).map(k => ({ i: +k, t: L.dichos[k] })),
+      piezasIA: Object.keys(L.piezas).map(k => ({ i: +k, p: L.piezas[k] })),
+      finPar, idioma: idiomaLibro() });
+    await Voz.config(configVoz());
+    if (L && L.meta.id === id) est.cargado = id;
+  })();
+  cargando = { id, p };
+  const fin = () => { if (cargando && cargando.p === p) cargando = null; };
+  p.then(fin, fin);
+  return p;
+}
+// Al abrir un libro se deja todo listo (libro cargado y el audio del arranque hecho) para que el play suene al instante.
+async function precargar() {
+  if (!L || vista !== 'lector' || est.cargado === L.meta.id) return;
+  const id = L.meta.id;
+  try {
+    const e = await Voz.estado();
+    if (e && e.sonando) return;   // está sonando otro libro: no se toca
+    await asegurarCargado();
+    if (L && L.meta.id === id && !est.sonando && !ocupado) await Voz.saltar(est.i);
+  } catch (e) { console.error(e); }
 }
 
 let ocupado = false;
@@ -903,6 +928,7 @@ async function abrirLector(id, sinRevisar) {
   });
   prog.addEventListener('change', () => irA(+prog.value));
   if (Sync.cfg.auto && !sinRevisar) setTimeout(() => revisarKindle(false), 600);
+  setTimeout(precargar, 700);
 }
 
 function cerrarLector() {
@@ -1219,7 +1245,13 @@ function hojaVoz() {
           '<button class="escuchar" data-a="ia-oir" data-v="' + sid + '" aria-label="Escuchar">' + ico('bocina') + '</button>' +
           '<div class="txt"><b>' + NOMBRES_IA[sid] + '</b><span>Voz de IA · sin internet</span></div>' +
           '<span class="insignia q3">IA</span><svg class="ico marca" viewBox="0 0 24 24">' + IC.check + '</svg></div>').join('') + '</div>' +
-        chipsIdioma + '<p class="nota">Las palabras o frases en inglés, francés u otro idioma las dice <b>esta misma voz</b> con el acento de ese idioma (se ven subrayadas).</p>' + expresion();
+        chipsIdioma + '<div class="etq" style="margin-top:18px">Palabras en otros idiomas</div>' +
+        '<button class="fila" data-a="mezcla"><div class="txt"><b>Decirlas con su acento</b><span>' +
+        (A.mezcla ? 'Prendido: en un libro en inglés, «Palo Alto» se dice en español' : 'Apagado: todo se lee con el acento del libro, de corrido') + '</span></div>' +
+        '<span class="interruptor' + (A.mezcla ? ' on' : '') + '"><i></i></span></button>' +
+        '<p class="nota" style="margin-top:-6px">' + (A.mezcla
+          ? 'Las palabras o frases en otro idioma las dice esta misma voz con el acento de ese idioma (se ven subrayadas). Si los nombres te suenan raro, apágalo.'
+          : 'La voz no cambia de acento: los nombres y frases en otro idioma se leen igual que el resto del libro.') + '</p>' + expresion();
     }
     let h = motorSeg + segmento([['f', 'Mujer'], ['m', 'Hombre']], A.genero, 'genero');
     h += '<div class="etq">Idioma del libro</div><div class="chips-lin">' + opciones.map(k => '<button data-a="idioma" data-v="' + k + '" aria-pressed="' + (k === idi) + '">' + nombreIdioma(k) + '</button>').join('') + '</div>';

@@ -39,14 +39,14 @@ public class VozPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 
     /// Piezas para la voz de IA: [{i, p: [[texto, idioma, susurro]]}]
-    private func piezas(_ x: Any?) -> [Int: [(texto: String, idioma: String, susurro: Bool)]] {
-        var r: [Int: [(texto: String, idioma: String, susurro: Bool)]] = [:]
+    private func piezas(_ x: Any?) -> [Int: [PedazoVoz]] {
+        var r: [Int: [PedazoVoz]] = [:]
         for y in (x as? [Any] ?? []) {
             guard let d = y as? [String: Any], let k = numero(d["i"]) else { continue }
-            var l: [(texto: String, idioma: String, susurro: Bool)] = []
+            var l: [PedazoVoz] = []
             for z in (d["p"] as? [Any] ?? []) {
                 if let a = z as? [Any], a.count >= 2, let t = a[0] as? String, let id = a[1] as? String {
-                    l.append((texto: t, idioma: id, susurro: a.count >= 3 && bandera(a[2])))
+                    l.append((texto: t, idioma: id, susurro: a.count >= 3 && bandera(a[2]), pegado: a.count >= 4 && bandera(a[3])))
                 }
             }
             if !l.isEmpty { r[Int(k)] = l }
@@ -93,8 +93,10 @@ public class VozPlugin: CAPPlugin, CAPBridgedPlugin {
         }
         let piezasIA = piezas(o["piezasIA"])
         let idioma = o["idioma"] as? String ?? "es"
+        var finPar = Set<Int>()
+        for x in (o["finPar"] as? [Any] ?? []) { if let k = numero(x) { finPar.insert(Int(k)) } }
         DispatchQueue.main.async {
-            VozMotor.shared.cargar(libro: libro, oraciones: oraciones, titulo: titulo, autor: autor, portada: portada, capitulos: caps, partes: partes, dichos: dichos, piezasIA: piezasIA, idioma: idioma)
+            VozMotor.shared.cargar(libro: libro, oraciones: oraciones, titulo: titulo, autor: autor, portada: portada, capitulos: caps, partes: partes, dichos: dichos, piezasIA: piezasIA, idioma: idioma, finParrafo: finPar)
             call.resolve(["i": VozMotor.shared.i])
         }
     }

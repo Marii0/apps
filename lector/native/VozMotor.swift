@@ -40,18 +40,41 @@ final class VozMotor: NSObject, AVSpeechSynthesizerDelegate {
     private(set) var motor = "iphone"
     private var vozIA = 0
     private var idiomaBase = "es"
-    private var piezasIA: [Int: [(texto: String, idioma: String, susurro: Bool)]] = [:]
+    private var piezasIA: [Int: [PedazoVoz]] = [:]
+    /// Oraciones con las que termina un párrafo (después va una pausa más larga)
+    private var finParrafo: Set<Int> = []
     private let motorAudio = AVAudioEngine()
     private let nodo = AVAudioPlayerNode()
     private let nodoMuestra = AVAudioPlayerNode()
     private var audioListo = false
     private var enIA = false
+    /// Audio ya hecho de una oración (o de su primera parte), esperando su turno o sonando.
+    private struct AudioListo {
+        let id: Int
+        let k: Int            // oración
+        let primero: Bool     // empieza la oración
+        let ultimo: Bool      // termina la oración
+        let buffer: AVAudioPCMBuffer
+    }
+    /// Audio hecho, en orden; el primero es el que está sonando (o el que sonará al darle play).
+    private var colaIA: [AudioListo] = []
+    private var idAudio = 0
+    private var generandoIA = false
+    /// Cambia cuando lo que se estaba generando ya no sirve (otra voz, otra velocidad, otro lugar del libro).
     private var tokenIA = 0
+    /// Cambia cada vez que se detiene el reproductor, para ignorar los avisos de lo que tenía programado.
+    private var tokenNodo = 0
+    private var nodoActivo = false
+    /// Cuadros de los audios que ya terminaron desde que arrancó el reproductor, y cuadros que se saltaron del primero.
+    private var cuadrosHechos: Int64 = 0
+    private var desfaseIA = 0
     private var siguienteIA = 0
     /// Oración con la que se empezó a leer: se parte en dos para que el primer pedazo suene más rápido.
     private var inicioIA = -1
-    private var pendientesIA = 0
     private var pausadoIA = false
+    /// En pausa: cuadro del primer audio de la cola donde se quedó.
+    private var posPausaIA = 0
+    private var idMuestra = 0
     private var reloj: Timer?
     private(set) var finTemporizador: Date?
     private(set) var pararEn: Int?
@@ -95,10 +118,12 @@ final class VozMotor: NSObject, AVSpeechSynthesizerDelegate {
 
     func cargar(libro: String, oraciones: [String], titulo: String, autor: String, portada: String, capitulos: [(String, Int)],
                 partes: [Int: [(o: Int, n: Int, l: String, s: Bool)]], dichos: [Int: String],
-                piezasIA: [Int: [(texto: String, idioma: String, susurro: Bool)]], idioma: String) {
+                piezasIA: [Int: [PedazoVoz]], idioma: String, finParrafo: Set<Int>) {
         detenerHabla()
         detenerIA()
+        pausarMotorAudio()
         self.piezasIA = piezasIA
+        self.finParrafo = finParrafo
         self.idiomaBase = idioma
         sonando = false
         actual = nil
@@ -123,6 +148,7 @@ final class VozMotor: NSObject, AVSpeechSynthesizerDelegate {
     }
 
     func config(voz id: String?, vel: Float?, tono: Float?, otras ids: [String: String]?, motor m: String?, vozIA v: Int?, idioma: String?) {
+        let antes = firmaIA()
         if let m = m { motor = m }
         if let v = v { vozIA = v }
         if let l = idioma { idiomaBase = l }
@@ -134,13 +160,17 @@ final class VozMotor: NSObject, AVSpeechSynthesizerDelegate {
         }
         if let v = vel { self.vel = max(0.4, min(v, 3.5)) }
         if let t = tono { self.tono = max(0.5, min(t, 2.0)) }
-        if sonando { arrancar() } else { actual = nil; detenerHabla(); detenerIA() }
+        if firmaIA() != antes { detenerIA() }   // el audio hecho con la voz o velocidad de antes ya no sirve
+        if sonando { arrancar() } else { actual = nil; detenerHabla(); prepararIA() }
         actualizarPantallaBloqueo()
     }
 
+    private func firmaIA() -> String { "\(motor)|\(vozIA)|\(idiomaBase)|\(vel)" }
+    private var usaIA: Bool { motor == "ia" && VozIA.instalado() }
+
     /// Empieza a leer en la oración i con el motor que toca (IA si está escogida y bajada).
     private func arrancar() {
-        enIA = motor == "ia" && VozIA.instalado()
+        enIA = usaIA
         if enIA { detenerHabla(); actual = nil; iniciarIA() } else { detenerIA(); hablarActual() }
     }
 
@@ -159,8 +189,14 @@ final class VozMotor: NSObject, AVSpeechSynthesizerDelegate {
     func pausar() {
         guard sonando else { return }
         sonando = false
-        if enIA { nodo.pause(); pausadoIA = true }
-        else if sint.isSpeaking { sint.pauseSpeaking(at: .word) }
+        if enIA {
+            // Se anota dónde se quedó y se apaga el motor de audio (si sigue prendido, el iPhone muestra que "está sonando").
+            // El audio hecho se queda guardado: al volver suena al instante desde ahí.
+            posPausaIA = posicionIA()
+            pausadoIA = true
+            pararNodo()
+            pausarMotorAudio()
+        } else if sint.isSpeaking { sint.pauseSpeaking(at: .word) }
         guardar(forzar: true)
         avisarEstado()
         actualizarPantallaBloqueo()
@@ -168,19 +204,7 @@ final class VozMotor: NSObject, AVSpeechSynthesizerDelegate {
 
     func continuar() {
         guard !oraciones.isEmpty else { return }
-        if enIA && pausadoIA {
-            // Si iOS detuvo el motor de audio durante la pausa, lo que estaba listo se perdió: se vuelve a empezar.
-            if !motorAudio.isRunning { pausadoIA = false; reproducir(desde: nil); return }
-            activarAudio()
-            configurarComandos()
-            prepararAudio()
-            sonando = true
-            pausadoIA = false
-            nodo.play()
-            alimentar(tokenIA)
-            avisarEstado()
-            actualizarPantallaBloqueo()
-        } else if !enIA, sint.isPaused, actual != nil {
+        if !enIA, sint.isPaused, actual != nil {
             activarAudio()
             configurarComandos()
             sonando = true
@@ -188,7 +212,7 @@ final class VozMotor: NSObject, AVSpeechSynthesizerDelegate {
             avisarEstado()
             actualizarPantallaBloqueo()
         } else {
-            reproducir(desde: nil)
+            reproducir(desde: nil)   // con la voz de IA sigue donde se quedó, con el audio que ya estaba hecho
         }
     }
 
@@ -196,9 +220,11 @@ final class VozMotor: NSObject, AVSpeechSynthesizerDelegate {
         sonando = false
         detenerHabla()
         detenerIA()
+        pausarMotorAudio()
         actual = nil
         guardar(forzar: true)
         avisarEstado()
+        actualizarPantallaBloqueo()
     }
 
     func saltar(a destino: Int) {
@@ -208,7 +234,9 @@ final class VozMotor: NSObject, AVSpeechSynthesizerDelegate {
         if sonando { arrancar() } else {
             actual = nil
             detenerHabla()
-            detenerIA()
+            pausadoIA = false   // se fue a otra oración (o al principio de esta): ya no se sigue a media frase
+            posPausaIA = 0
+            prepararIA()
             aviso?("oracion", ["i": i])
             actualizarPantallaBloqueo()
         }
@@ -242,12 +270,20 @@ final class VozMotor: NSObject, AVSpeechSynthesizerDelegate {
     func probarIA(voz: Int, texto: String, idioma: String, vel v: Float) {
         activarAudio()
         VozIA.shared.cola.async { [weak self] in
-            guard let b = VozIA.shared.buffer(pedazos: [(texto: texto, idioma: idioma, susurro: false)], voz: voz, vel: v) else { return }
+            guard let b = VozIA.shared.buffer(pedazos: [(texto: texto, idioma: idioma, susurro: false, pegado: false)], voz: voz, vel: v) else { return }
             DispatchQueue.main.async {
                 guard let s = self else { return }
                 s.prepararAudio()
+                s.idMuestra += 1
+                let id = s.idMuestra
                 s.nodoMuestra.stop()
-                s.nodoMuestra.scheduleBuffer(b, completionHandler: nil)
+                s.nodoMuestra.scheduleBuffer(b, completionCallbackType: .dataPlayedBack) { _ in
+                    // Al terminar la muestra, si el libro no está sonando se apaga el motor de audio.
+                    DispatchQueue.main.async {
+                        guard let s = self, id == s.idMuestra, !s.sonando else { return }
+                        s.pausarMotorAudio()
+                    }
+                }
                 s.nodoMuestra.play()
             }
         }
@@ -270,71 +306,188 @@ final class VozMotor: NSObject, AVSpeechSynthesizerDelegate {
         }
     }
 
-    private func detenerIA() {
-        tokenIA += 1
-        pausadoIA = false
-        pendientesIA = 0
+    private func pausarMotorAudio() {
+        if audioListo && motorAudio.isRunning { motorAudio.pause() }
+    }
+
+    /// Detiene el reproductor (sin tirar el audio hecho).
+    private func pararNodo() {
+        tokenNodo += 1
+        nodoActivo = false
+        cuadrosHechos = 0
+        desfaseIA = 0
         if audioListo { nodo.stop() }
     }
 
-    private func iniciarIA() {
+    /// Tira todo el audio hecho: cambió la voz, la velocidad o el lugar del libro.
+    private func detenerIA() {
+        tokenIA += 1
+        colaIA.removeAll()
+        generandoIA = false
+        pausadoIA = false
+        posPausaIA = 0
+        pararNodo()
+    }
+
+    /// Deja la cola de audio empezando en la oración i, aprovechando lo que ya esté hecho.
+    /// Regresa desde qué cuadro del primer audio hay que tocar (más de 0 solo al volver de una pausa).
+    private func acomodarCola() -> Int {
+        if pausadoIA, let a = colaIA.first, a.k == i { return posPausaIA }
+        pausadoIA = false
+        posPausaIA = 0
+        if let n = colaIA.firstIndex(where: { $0.k == i && $0.primero }) {
+            if n > 0 { colaIA.removeFirst(n) }
+            return 0
+        }
+        // Ya se está haciendo justo el audio de aquí (se empezó a preparar al abrir el libro): se espera ese.
+        if colaIA.isEmpty && generandoIA && inicioIA == i && siguienteIA == i + 1 { return 0 }
         detenerIA()
-        prepararAudio()
         siguienteIA = i
         inicioIA = i
-        nodo.play()
+        return 0
+    }
+
+    private func iniciarIA() {
+        let desde = acomodarCola()
+        pausadoIA = false
+        posPausaIA = 0
+        prepararAudio()
         aviso?("oracion", ["i": i])
         actualizarPantallaBloqueo()
-        alimentar(tokenIA)
+        programarCola(desde: desde)
+        alimentar()
     }
 
-    /// Pedazos de la oración k: cada uno con su idioma (la misma voz lo dice con ese acento) y si va susurrado.
+    /// En pausa: deja hecho el audio de donde se va a empezar, para que al darle play suene de inmediato.
+    private func prepararIA() {
+        enIA = usaIA
+        guard enIA, !oraciones.isEmpty else { detenerIA(); return }
+        pararNodo()
+        _ = acomodarCola()
+        alimentar()
+    }
+
+    /// Programa en el reproductor todo el audio hecho. `desde`: cuadros del primero que ya se oyeron.
+    private func programarCola(desde: Int) {
+        pararNodo()
+        guard sonando, !colaIA.isEmpty else { return }
+        prepararAudio()
+        let t = tokenNodo
+        for (n, a) in colaIA.enumerated() {
+            if n == 0, desde > 0, let r = VozMotor.resto(a.buffer, desde: desde) {
+                desfaseIA = desde
+                programar(r, id: a.id, t)
+            } else {
+                programar(a.buffer, id: a.id, t)
+            }
+        }
+        nodoActivo = true
+        nodo.play()
+    }
+
+    private func programar(_ b: AVAudioPCMBuffer, id: Int, _ t: Int) {
+        let cuadros = Int64(b.frameLength)
+        nodo.scheduleBuffer(b, completionCallbackType: .dataPlayedBack) { [weak self] _ in
+            DispatchQueue.main.async { self?.terminoAudio(id, cuadros, t) }
+        }
+    }
+
+    /// Copia del audio a partir del cuadro `desde`, con una entrada suave.
+    static func resto(_ b: AVAudioPCMBuffer, desde: Int) -> AVAudioPCMBuffer? {
+        let n = Int(b.frameLength) - desde
+        guard desde > 0, n > 256, let r = AVAudioPCMBuffer(pcmFormat: b.format, frameCapacity: AVAudioFrameCount(n)),
+              let src = b.floatChannelData?[0], let dst = r.floatChannelData?[0] else { return nil }
+        dst.update(from: src + desde, count: n)
+        r.frameLength = AVAudioFrameCount(n)
+        let f = min(n, Int(b.format.sampleRate * 0.01))
+        if f > 0 { for k in 0..<f { dst[k] *= Float(k) / Float(f) } }
+        return r
+    }
+
+    /// Cuadro del primer audio de la cola que va sonando en este momento.
+    private func posicionIA() -> Int {
+        guard let a = colaIA.first else { return 0 }
+        let f = VozIA.shared.frecuencia
+        var pos = desfaseIA
+        if nodoActivo, let nt = nodo.lastRenderTime, nt.isSampleTimeValid, let pt = nodo.playerTime(forNodeTime: nt), pt.sampleRate > 0 {
+            let tocados = Int64(Double(pt.sampleTime) * f / pt.sampleRate) - cuadrosHechos
+            if tocados > 0 { pos += Int(tocados) }
+            pos -= Int(f * 0.25)   // un poquito atrás, para no comerse el principio de la palabra (y por el retraso de los audífonos)
+        }
+        let tope = Int(a.buffer.frameLength) - Int(f * 0.05)
+        return max(0, min(pos, tope))
+    }
+
+    /// Pedazos de la oración k: cada uno con su idioma (la misma voz lo dice con ese acento).
     /// Los arma la app (JS), que ya pega los signos sueltos y pone comas entre pedazos.
-    private func pedazosIA(_ k: Int) -> [(texto: String, idioma: String, susurro: Bool)] {
+    private func pedazosIA(_ k: Int) -> [PedazoVoz] {
         if let ps = piezasIA[k], !ps.isEmpty { return ps }
-        return [(texto: oraciones[k], idioma: idiomaBase, susurro: false)]
+        return [(texto: oraciones[k], idioma: idiomaBase, susurro: false, pegado: false)]
     }
 
-    /// Mantiene hasta 2 oraciones listas por delante para que no haya silencios.
-    private func alimentar(_ t: Int) {
-        guard t == tokenIA, sonando, pendientesIA < 2, siguienteIA < oraciones.count else { return }
+    /// Pausa después de la oración k: corta dentro del párrafo, más larga al cambiar de párrafo o después de un título.
+    private func pausaTras(_ k: Int) -> Double {
+        let ritmo = Double(max(vel, 0.5))
+        if finParrafo.contains(k) || k >= oraciones.count - 1 { return 0.75 / ritmo }
+        return VozIA.pausaPorSigno(oraciones[k]) / ritmo
+    }
+
+    private func segundosListos() -> Double {
+        var c: Int64 = 0
+        for a in colaIA { c += Int64(a.buffer.frameLength) }
+        return Double(c) / VozIA.shared.frecuencia
+    }
+
+    /// Va haciendo el audio de las oraciones que siguen hasta tener medio minuto por delante (o solo el arranque, si está
+    /// en pausa). Así una oración corta seguida de una larga ya no deja un silencio mientras se genera la larga.
+    private func alimentar() {
+        guard enIA, !generandoIA, siguienteIA < oraciones.count else { return }
+        let listos = segundosListos()
+        if sonando { guard listos < 30, colaIA.count < 30 else { return } }
+        else { guard listos < 5, colaIA.count < 3 else { return } }
         let k = siguienteIA
         siguienteIA += 1
-        pendientesIA += 1
+        generandoIA = true
+        let t = tokenIA
         let pedazos = pedazosIA(k), voz = vozIA, v = vel
-        // La primera oración al darle play se genera en dos partes: la primera (corta) empieza a sonar mientras se hace el resto.
-        let partes = k == inicioIA ? VozMotor.partirInicio(pedazos) : nil
+        let pausa = pausaTras(k)
+        // La primera oración se genera en dos partes: la primera (corta) empieza a sonar mientras se hace el resto.
+        let partes = (k == inicioIA && colaIA.isEmpty) ? VozMotor.partirInicio(pedazos) : nil
         VozIA.shared.cola.async { [weak self] in
-            func entregar(_ b: AVAudioPCMBuffer?, ultimo: Bool) {
+            func entregar(_ b: AVAudioPCMBuffer?, primero: Bool, ultimo: Bool) {
                 DispatchQueue.main.async {
                     guard let s = self, t == s.tokenIA else { return }
-                    if let b = b {
-                        if ultimo {
-                            s.nodo.scheduleBuffer(b, completionCallbackType: .dataPlayedBack) { _ in
-                                DispatchQueue.main.async { self?.terminoIA(k, t) }
-                            }
-                        } else {
-                            s.nodo.scheduleBuffer(b, completionHandler: nil)
-                        }
-                        if s.sonando && !s.pausadoIA && !s.nodo.isPlaying { s.nodo.play() }
-                    } else if ultimo {
-                        s.terminoIA(k, t)
-                    }
-                    if ultimo { s.alimentar(t) }
+                    s.recibir(b, k: k, primero: primero, ultimo: ultimo)
                 }
             }
             if let pp = partes {
-                entregar(VozIA.shared.buffer(pedazos: pp.0, voz: voz, vel: v), ultimo: false)
-                entregar(VozIA.shared.buffer(pedazos: pp.1, voz: voz, vel: v), ultimo: true)
+                let enMedio = pp.0.last.map { $0.pegado ? 0.03 : VozIA.pausaPorSigno($0.texto) / Double(max(v, 0.5)) } ?? 0.1
+                entregar(VozIA.shared.buffer(pedazos: pp.0, voz: voz, vel: v, pausaFinal: enMedio), primero: true, ultimo: false)
+                entregar(VozIA.shared.buffer(pedazos: pp.1, voz: voz, vel: v, pausaFinal: pausa), primero: false, ultimo: true)
             } else {
-                entregar(VozIA.shared.buffer(pedazos: pedazos, voz: voz, vel: v), ultimo: true)
+                entregar(VozIA.shared.buffer(pedazos: pedazos, voz: voz, vel: v, pausaFinal: pausa), primero: true, ultimo: true)
             }
         }
     }
 
-    typealias Pedazo = (texto: String, idioma: String, susurro: Bool)
+    private func recibir(_ b: AVAudioPCMBuffer?, k: Int, primero: Bool, ultimo: Bool) {
+        if ultimo { generandoIA = false }
+        // Si de una oración no salió audio (puros signos), se pone un silencio mínimo para que la lectura siga su curso.
+        if let buffer = b ?? (ultimo ? VozIA.shared.silencio(0.05) : nil) {
+            idAudio += 1
+            let a = AudioListo(id: idAudio, k: k, primero: primero, ultimo: ultimo, buffer: buffer)
+            colaIA.append(a)
+            if sonando {
+                if nodoActivo { programar(buffer, id: a.id, tokenNodo) } else { programarCola(desde: 0) }
+            }
+        } else if ultimo && sonando && colaIA.isEmpty {
+            terminoOracion(k)
+        }
+        alimentar()
+    }
+
     /// Corta lo primero de la oración en una coma (o en el primer pedazo de otro idioma) si es larga.
-    static func partirInicio(_ ps: [Pedazo]) -> ([Pedazo], [Pedazo])? {
+    static func partirInicio(_ ps: [PedazoVoz]) -> ([PedazoVoz], [PedazoVoz])? {
         if ps.count > 1 { return ([ps[0]], Array(ps[1...])) }
         guard let p = ps.first else { return nil }
         let t = p.texto as NSString
@@ -347,19 +500,32 @@ final class VozMotor: NSObject, AVSpeechSynthesizerDelegate {
             let a = t.substring(to: corte).trimmingCharacters(in: .whitespaces)
             let b = t.substring(from: corte).trimmingCharacters(in: .whitespaces)
             if a.isEmpty || b.isEmpty { return nil }
-            return ([(texto: a, idioma: p.idioma, susurro: p.susurro)], [(texto: b, idioma: p.idioma, susurro: p.susurro)])
+            return ([(texto: a, idioma: p.idioma, susurro: p.susurro, pegado: false)], [(texto: b, idioma: p.idioma, susurro: p.susurro, pegado: false)])
         }
         return nil
     }
 
-    private func terminoIA(_ k: Int, _ t: Int) {
-        guard t == tokenIA else { return }
-        pendientesIA = max(0, pendientesIA - 1)
+    /// Un audio terminó de sonar.
+    private func terminoAudio(_ id: Int, _ cuadros: Int64, _ t: Int) {
+        guard t == tokenNodo, let a = colaIA.first, a.id == id else { return }
+        colaIA.removeFirst()
+        cuadrosHechos += cuadros
+        desfaseIA = 0
+        if colaIA.isEmpty { pararNodo() }   // se acabó lo hecho: el reproductor vuelve a arrancar con el audio que siga
+        if a.ultimo { terminoOracion(a.k) }
+        alimentar()
+    }
+
+    private func terminoOracion(_ k: Int) {
         if let p = pararEn, k >= p {
+            // "Parar al terminar el capítulo": queda en pausa, con lo que sigue ya hecho.
             pararEn = nil
             i = limitar(k + 1)
-            detenerIA()
             sonando = false
+            pausadoIA = true
+            posPausaIA = 0
+            pararNodo()
+            pausarMotorAudio()
             guardar(forzar: true)
             avisarEstado()
             aviso?("oracion", ["i": i])
@@ -369,15 +535,17 @@ final class VozMotor: NSObject, AVSpeechSynthesizerDelegate {
         }
         i = k + 1
         guardar(forzar: false)
-        if i >= oraciones.count { detenerIA(); terminar(); return }
+        if i >= oraciones.count { detenerIA(); pausarMotorAudio(); terminar(); return }
         aviso?("oracion", ["i": i])
         actualizarPantallaBloqueo()
-        alimentar(t)
     }
 
     @objc private func cambioMotorAudio(_ n: Notification) {
+        // El iPhone cambió la salida de audio y detuvo el motor: se vuelve a programar lo que estaba sonando.
         DispatchQueue.main.async {
-            if self.enIA && self.sonando { self.iniciarIA() }
+            guard self.enIA, self.sonando else { return }
+            let desde = self.posicionIA()
+            self.programarCola(desde: desde)
         }
     }
 
@@ -554,6 +722,7 @@ final class VozMotor: NSObject, AVSpeechSynthesizerDelegate {
         info[MPNowPlayingInfoPropertyMediaType] = MPNowPlayingInfoMediaType.audio.rawValue
         if let p = portada { info[MPMediaItemPropertyArtwork] = p }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = info
+        MPNowPlayingInfoCenter.default().playbackState = sonando ? .playing : .paused
     }
 
     private func configurarComandos() {
