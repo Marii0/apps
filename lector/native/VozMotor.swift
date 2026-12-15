@@ -339,8 +339,8 @@ final class VozMotor: NSObject, AVSpeechSynthesizerDelegate {
             if n > 0 { colaIA.removeFirst(n) }
             return 0
         }
-        // Ya se está haciendo justo el audio de aquí (se empezó a preparar al abrir el libro): se espera ese.
-        if colaIA.isEmpty && generandoIA && inicioIA == i && siguienteIA == i + 1 { return 0 }
+        // Ya se está haciendo justo el audio de aquí (p. ej. se empezó a preparar al abrir el libro): se espera ese.
+        if colaIA.isEmpty && generandoIA && siguienteIA == i + 1 { return 0 }
         detenerIA()
         siguienteIA = i
         inicioIA = i
