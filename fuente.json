@@ -42,6 +42,14 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.9.0",
+          "date": "2026-12-14",
+          "localizedDescription": "Sin pausas largas entre enunciados, el control de la pantalla de bloqueo ya marca bien la pausa, el play suena al instante al abrir un libro, y un interruptor nuevo en Voz para leer las palabras en otro idioma con el acento del libro.",
+          "downloadURL": "https://github.com/Marii0/mi-gym/releases/download/lector/MiLector.ipa",
+          "size": 13645222,
+          "minOSVersion": "14.0"
+        },
+        {
           "version": "1.8.0",
           "date": "2026-12-10",
           "localizedDescription": "Play al instante después de pausar, la primera frase suena más rápido, el botón ya no se queda al revés y los números romanos (Apple II, siglo XIX) se leen bien.",
