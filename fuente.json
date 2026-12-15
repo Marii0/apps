@@ -17,11 +17,11 @@
       "screenshots": [],
       "versions": [
         {
-          "version": "1.18.0",
+          "version": "1.19.0",
           "date": "2026-12-14",
-          "localizedDescription": "Dibujos rehechos: elíptica, trote, caminadora, escaladora, remo unilateral y pec deck. Ya puedes ponerle el círculo de lados a cualquier ejercicio. Arreglado el encabezado que tapaba la semana al abrir la app.",
+          "localizedDescription": "Dibujos rehechos con la postura correcta: elíptica, trote, caminadora y escaladora con rodillas y brazos doblados; pec deck con brazos estirados; remo unilateral en tres posiciones.",
           "downloadURL": "https://github.com/Marii0/mi-gym/releases/download/ios/MiGym.ipa",
-          "size": 9100582,
+          "size": 9123515,
           "minOSVersion": "14.0"
         }
       ],
