@@ -1,7 +1,7 @@
 {
   "name": "Apps de Mario",
   "identifier": "io.github.marii0.migym.fuente",
-  "subtitle": "My Gym, Mi Lector, Mi Cocina y Mi QR",
+  "subtitle": "My Gym, Mi Lector y Mi Cocina",
   "iconURL": "https://raw.githubusercontent.com/Marii0/apps/main/icons/icon-512.png",
   "tintColor": "#84B03C",
   "apps": [
@@ -41,6 +41,14 @@
       "category": "reference",
       "screenshots": [],
       "versions": [
+        {
+          "version": "1.10.0",
+          "date": "2026-12-15",
+          "localizedDescription": "Lector de QRs de la pantalla: iconito junto a Ajustes, y «Leer QR» al mantener presionado Grabar pantalla en el Centro de control. Avisa con notificación (tocar para abrir, mantener para copiar). Ahora pide iOS 16 o más nuevo.",
+          "downloadURL": "https://github.com/Marii0/apps/releases/download/lector/MiLector.ipa",
+          "size": 13646136,
+          "minOSVersion": "16.0"
+        },
         {
           "version": "1.9.2",
           "date": "2026-12-14",
@@ -225,31 +233,6 @@
           "NSCameraUsageDescription": "Para tomar la foto de tu receta.",
           "NSPhotoLibraryUsageDescription": "Para elegir la foto de tu receta."
         }
-      }
-    },
-    {
-      "name": "Mi QR",
-      "bundleIdentifier": "io.github.marii0.miqr",
-      "developerName": "Mario",
-      "subtitle": "Lee QRs de tu pantalla, sin cámara",
-      "localizedDescription": "Lee el QR que está en tu pantalla (un video, una foto, una página) sin usar la cámara. Desde el Centro de control: mantén presionado Grabar pantalla, elige Mi QR y te llega una notificación con el enlace. También lee QRs de capturas y guarda un historial.",
-      "iconURL": "https://raw.githubusercontent.com/Marii0/apps/main/qr/icons/icon-512.png",
-      "tintColor": "#000000",
-      "category": "utilities",
-      "screenshots": [],
-      "versions": [
-        {
-          "version": "1.0.0",
-          "date": "2026-12-15",
-          "localizedDescription": "Primera versión: lee QRs de la pantalla desde el Centro de control, avisa con notificación (tocar para abrir, mantener para copiar), lee QRs de capturas y guarda un historial.",
-          "downloadURL": "https://github.com/Marii0/apps/releases/download/qr/MiQR.ipa",
-          "size": 215810,
-          "minOSVersion": "16.0"
-        }
-      ],
-      "appPermissions": {
-        "entitlements": [],
-        "privacy": {}
       }
     }
   ],

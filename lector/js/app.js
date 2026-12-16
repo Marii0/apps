@@ -35,7 +35,8 @@ const IC = {
   inicioCasa: '<path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1z"/>',
   estante: '<path d="M5 4v16M9 4v16M14 5l4 15"/><path d="M3 20h18"/>',
   editar: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/>',
-  coleccion: '<rect x="4" y="7" width="16" height="13" rx="2"/><path d="M7 4h10M9 2h6"/>'
+  coleccion: '<rect x="4" y="7" width="16" height="13" rx="2"/><path d="M7 4h10M9 2h6"/>',
+  qr: '<path d="M4 8.5V6a2 2 0 0 1 2-2h2.5M15.5 4H18a2 2 0 0 1 2 2v2.5M20 15.5V18a2 2 0 0 1-2 2h-2.5M8.5 20H6a2 2 0 0 1-2-2v-2.5"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/>'
 };
 const LLENOS = new Set(['play', 'pausa', 'puntos']);
 const ico = (n, cls = '') => '<svg class="ico ' + (LLENOS.has(n) ? 'lleno ' : '') + cls + '" viewBox="0 0 24 24" aria-hidden="true">' + IC[n] + '</svg>';
@@ -464,7 +465,7 @@ function pintarBiblio() {
   }
   const con = L && (est.sonando || est.cargado === L.meta.id);
   const titulo = pestana === 'inicio' ? 'Inicio' : estante.abierta ? ((todasColecciones().find(c => c.id === estante.abierta) || {}).nombre || 'Biblioteca') : 'Biblioteca';
-  let h = '<header class="cab" id="cab-b"><span class="chico">' + esc(titulo) + '</span><button class="redondo" data-a="ajustes" aria-label="Ajustes">' + ico('ajustes') + '</button></header>';
+  let h = '<header class="cab" id="cab-b"><span class="chico">' + esc(titulo) + '</span><div class="cab-der">' + (hayQR() ? '<button class="qr-mini" data-a="qr" aria-label="Leer QR de la pantalla">' + ico('qr') + '</button>' : '') + '<button class="redondo" data-a="ajustes" aria-label="Ajustes">' + ico('ajustes') + '</button></div></header>';
   h += '<div class="desliza" id="sc-b">' + (pestana === 'inicio' ? htmlInicio() : htmlBiblioteca()) + '</div>';
   h += '<button class="fab" data-a="importar" aria-label="Agregar libro">' + ico('mas') + '</button>';
   if (con) h += miniHtml();
@@ -487,6 +488,9 @@ function miniHtml() {
     '<button class="boton-play" data-a="play-libro" data-id="' + L.meta.id + '" aria-label="' + (est.sonando ? 'Pausar' : 'Escuchar') + '">' + ico(est.sonando ? 'pausa' : 'play') + '</button></div>';
 }
 
+// Lector de QRs de la pantalla (solo en la app nativa de iPhone).
+function hayQR() { try { return !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform() && window.Capacitor.isPluginAvailable('QR')); } catch (e) { return false; } }
+
 function irArriba() { const sc = $('#sc-b'); if (sc) sc.scrollTop = 0; }
 async function clicBiblio(e) {
   if (suprimirClic) { suprimirClic = false; e.preventDefault(); return; }
@@ -496,6 +500,7 @@ async function clicBiblio(e) {
   if (a === 'importar') { $('#archivo').value = ''; $('#archivo').click(); }
   else if (a === 'abrir') abrirLector(id);
   else if (a === 'ajustes') hojaAjustes();
+  else if (a === 'qr') { vibrar(); try { window.Capacitor.Plugins.QR.abrir(); } catch (e) { /* solo en la app nativa */ } }
   else if (a === 'pestana') { if (pestana === el.dataset.v && estante.abierta) estante.abierta = null; pestana = el.dataset.v; vibrar(); pintarBiblio(); irArriba(); }
   else if (a === 'ir-colecciones') { pestana = 'biblioteca'; estante.modo = 'colecciones'; estante.abierta = null; pintarBiblio(); irArriba(); }
   else if (a === 'ir-todos') { pestana = 'biblioteca'; estante.modo = 'todos'; estante.abierta = null; pintarBiblio(); irArriba(); }

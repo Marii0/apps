@@ -2,9 +2,10 @@ import SwiftUI
 import PhotosUI
 import UserNotifications
 
-struct Inicio: View {
-    @EnvironmentObject private var historial: Historial
-    @StateObject private var lanzador = Lanzador()
+struct QRVentana: View {
+    var cerrar: () -> Void = {}
+    @EnvironmentObject private var historial: QRHistorial
+    @StateObject private var lanzador = QRLanzador()
     @Environment(\.scenePhase) private var fase
     @Environment(\.openURL) private var abrirURL
 
@@ -32,7 +33,16 @@ struct Inicio: View {
             .background(Color(.systemBackground))
             .toolbar {
                 ToolbarItem(placement: .principal) {
-                    Text("Mi QR").font(.system(.headline, design: .rounded).weight(.semibold))
+                    Text("Leer QR").font(.system(.headline, design: .rounded).weight(.semibold))
+                }
+                ToolbarItem(placement: .navigationBarLeading) {
+                    Button { cerrar() } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 13, weight: .semibold))
+                            .frame(width: 30, height: 30)
+                            .background(Circle().fill(Color.primary.opacity(0.1)))
+                    }
+                    .accessibilityLabel("Cerrar")
                 }
                 ToolbarItem(placement: .navigationBarTrailing) {
                     Button { ayuda = true } label: {
@@ -44,14 +54,14 @@ struct Inicio: View {
             .navigationBarTitleDisplayMode(.inline)
         }
         .tint(.primary)
-        .background(SelectorOculto(lanzador: lanzador).frame(width: 1, height: 1).opacity(0.02).allowsHitTesting(false))
+        .background(QRSelectorOculto(lanzador: lanzador).frame(width: 1, height: 1).opacity(0.02).allowsHitTesting(false))
         .sheet(item: $historial.abierto) { c in
-            Detalle(codigo: c)
+            QRDetalle(codigo: c)
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $ayuda) {
-            Ayuda().presentationDetents([.large])
+            QRAyuda().presentationDetents([.large])
         }
         .alert(mensaje ?? "", isPresented: Binding(get: { mensaje != nil }, set: { if !$0 { mensaje = nil } })) {
             Button("OK", role: .cancel) {}
@@ -61,9 +71,13 @@ struct Inicio: View {
             leer(item)
         }
         .onChange(of: fase) { f in
-            if f == .active { revisarPermiso() }
+            if f == .active { revisarPermiso(); QRHistorial.shared.importarAvisos() }
         }
-        .task { revisarPermiso() }
+        .task {
+            QRAvisos.shared.pedirPermiso()
+            QRHistorial.shared.importarAvisos()
+            revisarPermiso()
+        }
     }
 
     // MARK: Botón grande
@@ -79,7 +93,7 @@ struct Inicio: View {
                 }
                 .frame(width: 176, height: 176)
             }
-            .buttonStyle(Hundir())
+            .buttonStyle(QRHundir())
             .accessibilityLabel("Leer QR de la pantalla")
 
             VStack(spacing: 8) {
@@ -102,7 +116,7 @@ struct Inicio: View {
                 .padding(.vertical, 11)
                 .overlay(Capsule().stroke(Color.primary.opacity(0.25), lineWidth: 1))
             }
-            .buttonStyle(Hundir())
+            .buttonStyle(QRHundir())
         }
         .frame(maxWidth: .infinity)
     }
@@ -127,7 +141,7 @@ struct Inicio: View {
         .buttonStyle(.plain)
     }
 
-    // MARK: Historial
+    // MARK: QRHistorial
 
     private var recientes: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -145,7 +159,7 @@ struct Inicio: View {
             }
             VStack(spacing: 0) {
                 ForEach(historial.codigos) { c in
-                    Fila(codigo: c)
+                    QRFila(codigo: c)
                         .contentShape(Rectangle())
                         .onTapGesture { historial.abierto = c }
                         .contextMenu {
@@ -167,7 +181,7 @@ struct Inicio: View {
         Task { @MainActor in
             var textos: [String] = []
             if let datos = try? await item.loadTransferable(type: Data.self) {
-                textos = await LectorImagen.leer(datos)
+                textos = await QRLectorImagen.leer(datos)
             }
             leyendoFoto = false
             foto = nil
@@ -188,10 +202,10 @@ struct Inicio: View {
     }
 }
 
-// MARK: - Fila del historial
+// MARK: - QRFila del historial
 
-struct Fila: View {
-    let codigo: Codigo
+struct QRFila: View {
+    let codigo: QRCodigo
 
     var body: some View {
         HStack(spacing: 12) {
@@ -219,10 +233,10 @@ struct Fila: View {
     }
 }
 
-// MARK: - Detalle de un código
+// MARK: - QRDetalle de un código
 
-struct Detalle: View {
-    let codigo: Codigo
+struct QRDetalle: View {
+    let codigo: QRCodigo
     @Environment(\.openURL) private var abrirURL
     @Environment(\.dismiss) private var cerrar
     @State private var copiado = false
@@ -260,7 +274,7 @@ struct Detalle: View {
                     } label: {
                         Text("Abrir").frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(Lleno())
+                    .buttonStyle(QRLleno())
                 }
                 HStack(spacing: 10) {
                     Button {
@@ -271,12 +285,12 @@ struct Detalle: View {
                               systemImage: copiado ? "checkmark" : "doc.on.doc")
                             .frame(maxWidth: .infinity)
                     }
-                    .buttonStyle(Contorno())
+                    .buttonStyle(QRContorno())
 
                     ShareLink(item: codigo.texto) {
                         Image(systemName: "square.and.arrow.up").frame(width: 24)
                     }
-                    .buttonStyle(Contorno())
+                    .buttonStyle(QRContorno())
                 }
             }
         }
@@ -291,9 +305,9 @@ struct Detalle: View {
     }
 }
 
-// MARK: - Ayuda
+// MARK: - QRAyuda
 
-struct Ayuda: View {
+struct QRAyuda: View {
     @Environment(\.dismiss) private var cerrar
 
     var body: some View {
@@ -305,7 +319,7 @@ struct Ayuda: View {
                     paso(2, "Ve a donde está el QR",
                          "El video, la foto o la página. Déjalo a la vista.")
                     paso(3, "Mantén presionado el botón de grabar",
-                         "En el Centro de control, deja presionado el círculo de Grabación de pantalla, elige Mi QR y toca Iniciar transmisión.")
+                         "En el Centro de control, deja presionado el círculo de Grabación de pantalla, elige Leer QR y toca Iniciar transmisión.")
                     paso(4, "Espera la notificación",
                          "En cuanto el QR aparece en pantalla te llega un aviso y la transmisión se detiene sola. Tócalo para abrir el enlace, o mantenlo presionado para copiar.")
 
@@ -343,7 +357,7 @@ struct Ayuda: View {
 
 // MARK: - Estilos
 
-struct Hundir: ButtonStyle {
+struct QRHundir: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .scaleEffect(configuration.isPressed ? 0.94 : 1)
@@ -351,7 +365,7 @@ struct Hundir: ButtonStyle {
     }
 }
 
-struct Lleno: ButtonStyle {
+struct QRLleno: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.body.weight(.semibold))
@@ -362,7 +376,7 @@ struct Lleno: ButtonStyle {
     }
 }
 
-struct Contorno: ButtonStyle {
+struct QRContorno: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.body.weight(.medium))

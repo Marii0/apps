@@ -1,7 +1,7 @@
 import SwiftUI
 import UserNotifications
 
-struct Codigo: Identifiable, Codable, Hashable {
+struct QRCodigo: Identifiable, Codable, Hashable {
     var id = UUID()
     var texto: String
     var fecha = Date()
@@ -9,27 +9,27 @@ struct Codigo: Identifiable, Codable, Hashable {
 
 /// Códigos leídos, guardados en el teléfono. También dice qué código mostrar en pantalla.
 @MainActor
-final class Historial: ObservableObject {
-    static let shared = Historial()
+final class QRHistorial: ObservableObject {
+    static let shared = QRHistorial()
 
-    @Published private(set) var codigos: [Codigo] = []
-    @Published var abierto: Codigo?
+    @Published private(set) var codigos: [QRCodigo] = []
+    @Published var abierto: QRCodigo?
 
-    private let clave = "historial"
-    private let claveVistos = "avisosVistos"
+    private let clave = "qr.historial"
+    private let claveVistos = "qr.avisosVistos"
     private var vistos: Set<String> = []
 
     private init() {
         let d = UserDefaults.standard
         if let datos = d.data(forKey: clave),
-           let lista = try? JSONDecoder().decode([Codigo].self, from: datos) {
+           let lista = try? JSONDecoder().decode([QRCodigo].self, from: datos) {
             codigos = lista
         }
         vistos = Set(d.stringArray(forKey: claveVistos) ?? [])
     }
 
     @discardableResult
-    func agregar(_ texto: String, fecha: Date = Date()) -> Codigo {
+    func agregar(_ texto: String, fecha: Date = Date()) -> QRCodigo {
         if let i = codigos.firstIndex(where: { $0.texto == texto }) {
             var c = codigos.remove(at: i)
             c.fecha = max(c.fecha, fecha)
@@ -37,14 +37,14 @@ final class Historial: ObservableObject {
             guardar()
             return c
         }
-        let c = Codigo(texto: texto, fecha: fecha)
+        let c = QRCodigo(texto: texto, fecha: fecha)
         codigos.insert(c, at: 0)
         if codigos.count > 100 { codigos.removeLast(codigos.count - 100) }
         guardar()
         return c
     }
 
-    func borrar(_ c: Codigo) {
+    func borrar(_ c: QRCodigo) {
         codigos.removeAll { $0.id == c.id }
         guardar()
     }

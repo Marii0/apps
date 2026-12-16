@@ -4,7 +4,7 @@ import Vision
 
 /// El botón del sistema que inicia la transmisión de pantalla. Va escondido;
 /// el botón grande de la app lo "presiona" por dentro.
-final class Lanzador: ObservableObject {
+final class QRLanzador: ObservableObject {
     weak var selector: RPSystemBroadcastPickerView?
 
     func iniciar() {
@@ -24,12 +24,12 @@ final class Lanzador: ObservableObject {
     }
 }
 
-struct SelectorOculto: UIViewRepresentable {
-    let lanzador: Lanzador
+struct QRSelectorOculto: UIViewRepresentable {
+    let lanzador: QRLanzador
 
     func makeUIView(context: Context) -> RPSystemBroadcastPickerView {
         let v = RPSystemBroadcastPickerView(frame: CGRect(x: 0, y: 0, width: 44, height: 44))
-        v.preferredExtension = Lanzador.extension_
+        v.preferredExtension = QRLanzador.extension_
         v.showsMicrophoneButton = false
         lanzador.selector = v
         return v
@@ -41,7 +41,7 @@ struct SelectorOculto: UIViewRepresentable {
 }
 
 /// Busca QRs en una imagen (por ejemplo, una captura de pantalla).
-enum LectorImagen {
+enum QRLectorImagen {
     static func leer(_ datos: Data) async -> [String] {
         await withCheckedContinuation { cont in
             DispatchQueue.global(qos: .userInitiated).async {

@@ -99,3 +99,11 @@ Con un Apple ID gratuito caben 3 apps a la vez (contando SideStore).
 | `vendor/palabras/` | Las ~50 mil palabras más comunes de español, inglés y francés, para detectar el idioma ([FrequencyWords](https://github.com/hermitdave/FrequencyWords) de Hermit Dave, MIT; datos de OpenSubtitles) |
 
 Para probarla en la compu: abre la carpeta `lector` con Live Server en VS Code (usa las voces del navegador).
+
+## Leer QR de la pantalla
+
+Mi Lector trae un lector de QRs de la pantalla (va aquí para no ocupar otro lugar de la firma gratuita de Apple):
+
+- Iconito de QR junto a Ajustes: abre la ventana del lector (iniciar, leer desde una captura, historial).
+- En el Centro de control, mantén presionado **Grabación de pantalla**, elige **Leer QR** e **Iniciar transmisión**. Al ver un QR llega una notificación y se detiene sola (o a los 2 minutos). Tocarla abre el enlace; mantenerla presionada deja **Copiar**.
+- Código en `native/qr/`; `native/agregar-qr.rb` lo mete al proyecto de Xcode (ventana + extensión `LeerQR`).

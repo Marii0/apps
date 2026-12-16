@@ -1,11 +1,11 @@
 {
   "name": "mi-lector",
-  "version": "1.9.2",
+  "version": "1.10.0",
   "private": true,
   "description": "Mi Lector: lee en voz alta tus PDF, EPUB y TXT sin internet. Este archivo solo se usa para compilar la app nativa de iOS.",
   "scripts": {
     "www": "node native/copiar-www.js",
-    "ios": "npm run www && npx cap add ios && node native/ajustar-ios.js && npx cap sync ios && ruby native/agregar-voz.rb"
+    "ios": "npm run www && npx cap add ios && node native/ajustar-ios.js && npx cap sync ios && ruby native/agregar-voz.rb && ruby native/agregar-qr.rb"
   },
   "dependencies": {
     "@capacitor/core": "7.6.10",
