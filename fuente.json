@@ -227,6 +227,14 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.0.3",
+          "date": "2026-12-16",
+          "localizedDescription": "Dos recetas nuevas: California roll con queso crema y sushi empanizado y frito.",
+          "downloadURL": "https://github.com/Marii0/apps/releases/download/cocina/MiCocina.ipa",
+          "size": 1227519,
+          "minOSVersion": "14.0"
+        },
+        {
           "version": "1.0.2",
           "date": "2026-12-16",
           "localizedDescription": "Recetas por categorías, tiempo aproximado de cada comida en la semana, lista de compras plegada por secciones y orden de trabajo también para tus propias recetas.",
