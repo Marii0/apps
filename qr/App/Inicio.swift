@@ -1,0 +1,376 @@
+import SwiftUI
+import PhotosUI
+import UserNotifications
+
+struct Inicio: View {
+    @EnvironmentObject private var historial: Historial
+    @StateObject private var lanzador = Lanzador()
+    @Environment(\.scenePhase) private var fase
+    @Environment(\.openURL) private var abrirURL
+
+    @State private var foto: PhotosPickerItem?
+    @State private var leyendoFoto = false
+    @State private var mensaje: String?
+    @State private var ayuda = false
+    @State private var avisosApagados = false
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 0) {
+                    principal
+                        .padding(.top, 36)
+                        .padding(.bottom, 40)
+
+                    if avisosApagados { avisoPermiso.padding(.bottom, 24) }
+
+                    if !historial.codigos.isEmpty { recientes }
+                }
+                .padding(.horizontal, 22)
+                .padding(.bottom, 40)
+            }
+            .background(Color(.systemBackground))
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Text("Mi QR").font(.system(.headline, design: .rounded).weight(.semibold))
+                }
+                ToolbarItem(placement: .navigationBarTrailing) {
+                    Button { ayuda = true } label: {
+                        Image(systemName: "questionmark.circle")
+                    }
+                    .accessibilityLabel("Cómo se usa")
+                }
+            }
+            .navigationBarTitleDisplayMode(.inline)
+        }
+        .tint(.primary)
+        .background(SelectorOculto(lanzador: lanzador).frame(width: 1, height: 1).opacity(0.02).allowsHitTesting(false))
+        .sheet(item: $historial.abierto) { c in
+            Detalle(codigo: c)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+        }
+        .sheet(isPresented: $ayuda) {
+            Ayuda().presentationDetents([.large])
+        }
+        .alert(mensaje ?? "", isPresented: Binding(get: { mensaje != nil }, set: { if !$0 { mensaje = nil } })) {
+            Button("OK", role: .cancel) {}
+        }
+        .onChange(of: foto) { item in
+            guard let item else { return }
+            leer(item)
+        }
+        .onChange(of: fase) { f in
+            if f == .active { revisarPermiso() }
+        }
+        .task { revisarPermiso() }
+    }
+
+    // MARK: Botón grande
+
+    private var principal: some View {
+        VStack(spacing: 22) {
+            Button { lanzador.iniciar() } label: {
+                ZStack {
+                    Circle().fill(Color.primary)
+                    Image(systemName: "qrcode.viewfinder")
+                        .font(.system(size: 66, weight: .light))
+                        .foregroundStyle(Color(.systemBackground))
+                }
+                .frame(width: 176, height: 176)
+            }
+            .buttonStyle(Hundir())
+            .accessibilityLabel("Leer QR de la pantalla")
+
+            VStack(spacing: 8) {
+                Text("Leer QR de la pantalla")
+                    .font(.system(.title3, design: .rounded).weight(.semibold))
+                Text("Toca, elige Iniciar transmisión y ve a la app donde está el QR. Al encontrarlo te llega una notificación y se detiene sola.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            PhotosPicker(selection: $foto, matching: .images) {
+                HStack(spacing: 8) {
+                    if leyendoFoto { ProgressView().controlSize(.small) } else { Image(systemName: "photo") }
+                    Text("Desde una captura")
+                }
+                .font(.subheadline.weight(.medium))
+                .padding(.horizontal, 18)
+                .padding(.vertical, 11)
+                .overlay(Capsule().stroke(Color.primary.opacity(0.25), lineWidth: 1))
+            }
+            .buttonStyle(Hundir())
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var avisoPermiso: some View {
+        Button {
+            if let u = URL(string: UIApplication.openSettingsURLString) { abrirURL(u) }
+        } label: {
+            HStack(spacing: 12) {
+                Image(systemName: "bell.slash")
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Activa las notificaciones").font(.subheadline.weight(.semibold))
+                    Text("Sin ellas no te puede avisar cuando encuentre el QR.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer()
+                Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
+            }
+            .padding(14)
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.primary, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: Historial
+
+    private var recientes: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Text("Recientes")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .textCase(.uppercase)
+                Spacer()
+                Menu {
+                    Button("Borrar todo", role: .destructive) { withAnimation { historial.borrarTodo() } }
+                } label: {
+                    Image(systemName: "ellipsis").frame(width: 32, height: 24)
+                }
+            }
+            VStack(spacing: 0) {
+                ForEach(historial.codigos) { c in
+                    Fila(codigo: c)
+                        .contentShape(Rectangle())
+                        .onTapGesture { historial.abierto = c }
+                        .contextMenu {
+                            Button { UIPasteboard.general.string = c.texto } label: { Label("Copiar", systemImage: "doc.on.doc") }
+                            Button(role: .destructive) { withAnimation { historial.borrar(c) } } label: { Label("Borrar", systemImage: "trash") }
+                        }
+                    if c.id != historial.codigos.last?.id { Divider() }
+                }
+            }
+            .padding(.horizontal, 14)
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.primary.opacity(0.15), lineWidth: 1))
+        }
+    }
+
+    // MARK: Acciones
+
+    private func leer(_ item: PhotosPickerItem) {
+        leyendoFoto = true
+        Task { @MainActor in
+            var textos: [String] = []
+            if let datos = try? await item.loadTransferable(type: Data.self) {
+                textos = await LectorImagen.leer(datos)
+            }
+            leyendoFoto = false
+            foto = nil
+            guard let primero = textos.first else {
+                mensaje = "No encontré ningún QR en esa imagen."
+                return
+            }
+            for t in textos.dropFirst().reversed() { historial.agregar(t) }
+            historial.abierto = historial.agregar(primero)
+        }
+    }
+
+    private func revisarPermiso() {
+        UNUserNotificationCenter.current().getNotificationSettings { s in
+            let apagado = s.authorizationStatus == .denied
+            DispatchQueue.main.async { avisosApagados = apagado }
+        }
+    }
+}
+
+// MARK: - Fila del historial
+
+struct Fila: View {
+    let codigo: Codigo
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: icono)
+                .font(.system(size: 15, weight: .medium))
+                .frame(width: 30, height: 30)
+                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.primary.opacity(0.2), lineWidth: 1))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(MiQR.resumen(codigo.texto))
+                    .font(.subheadline)
+                    .lineLimit(1)
+                Text(codigo.fecha, format: .relative(presentation: .named))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 11)
+    }
+
+    private var icono: String {
+        if MiQR.wifi(codigo.texto) != nil { return "wifi" }
+        if MiQR.enlace(codigo.texto) != nil { return "link" }
+        return "text.alignleft"
+    }
+}
+
+// MARK: - Detalle de un código
+
+struct Detalle: View {
+    let codigo: Codigo
+    @Environment(\.openURL) private var abrirURL
+    @Environment(\.dismiss) private var cerrar
+    @State private var copiado = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Text(tipo)
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .textCase(.uppercase)
+                .padding(.top, 28)
+
+            ScrollView {
+                if let w = MiQR.wifi(codigo.texto) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(w.red).font(.title2.weight(.semibold))
+                        Text(w.clave.map { "Contraseña: \($0)" } ?? "Sin contraseña")
+                            .font(.body.monospaced())
+                    }
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                } else {
+                    Text(codigo.texto)
+                        .font(.body)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+
+            VStack(spacing: 10) {
+                if let url = MiQR.enlace(codigo.texto) {
+                    Button {
+                        abrirURL(url)
+                        cerrar()
+                    } label: {
+                        Text("Abrir").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(Lleno())
+                }
+                HStack(spacing: 10) {
+                    Button {
+                        UIPasteboard.general.string = MiQR.wifi(codigo.texto)?.clave ?? codigo.texto
+                        withAnimation { copiado = true }
+                    } label: {
+                        Label(copiado ? "Copiado" : (MiQR.wifi(codigo.texto)?.clave != nil ? "Copiar contraseña" : "Copiar"),
+                              systemImage: copiado ? "checkmark" : "doc.on.doc")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(Contorno())
+
+                    ShareLink(item: codigo.texto) {
+                        Image(systemName: "square.and.arrow.up").frame(width: 24)
+                    }
+                    .buttonStyle(Contorno())
+                }
+            }
+        }
+        .padding(.horizontal, 22)
+        .padding(.bottom, 16)
+    }
+
+    private var tipo: String {
+        if MiQR.wifi(codigo.texto) != nil { return "Wi-Fi" }
+        if let u = MiQR.enlace(codigo.texto) { return u.host ?? "Enlace" }
+        return "Texto"
+    }
+}
+
+// MARK: - Ayuda
+
+struct Ayuda: View {
+    @Environment(\.dismiss) private var cerrar
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 22) {
+                    paso(1, "Agrega Grabar pantalla al Centro de control",
+                         "Abre el Centro de control, mantén presionado un espacio vacío, toca Agregar un control y elige Grabación de pantalla. En iOS 17 o anterior: Ajustes > Centro de control.")
+                    paso(2, "Ve a donde está el QR",
+                         "El video, la foto o la página. Déjalo a la vista.")
+                    paso(3, "Mantén presionado el botón de grabar",
+                         "En el Centro de control, deja presionado el círculo de Grabación de pantalla, elige Mi QR y toca Iniciar transmisión.")
+                    paso(4, "Espera la notificación",
+                         "En cuanto el QR aparece en pantalla te llega un aviso y la transmisión se detiene sola. Tócalo para abrir el enlace, o mantenlo presionado para copiar.")
+
+                    Text("No se graba ni se envía nada: la app solo mira la pantalla para buscar el QR. Si en 2 minutos no encuentra ninguno, se apaga sola.")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .padding(.top, 6)
+                }
+                .padding(22)
+            }
+            .navigationTitle("Cómo se usa")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) { Button("Listo") { cerrar() } }
+            }
+        }
+        .tint(.primary)
+    }
+
+    private func paso(_ n: Int, _ titulo: String, _ texto: String) -> some View {
+        HStack(alignment: .top, spacing: 14) {
+            Text("\(n)")
+                .font(.system(.subheadline, design: .rounded).weight(.bold))
+                .foregroundStyle(Color(.systemBackground))
+                .frame(width: 28, height: 28)
+                .background(Circle().fill(Color.primary))
+            VStack(alignment: .leading, spacing: 4) {
+                Text(titulo).font(.subheadline.weight(.semibold))
+                Text(texto).font(.subheadline).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}
+
+// MARK: - Estilos
+
+struct Hundir: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.94 : 1)
+            .animation(.spring(response: 0.25, dampingFraction: 0.6), value: configuration.isPressed)
+    }
+}
+
+struct Lleno: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.body.weight(.semibold))
+            .foregroundStyle(Color(.systemBackground))
+            .padding(.vertical, 15)
+            .background(Capsule().fill(Color.primary))
+            .opacity(configuration.isPressed ? 0.7 : 1)
+    }
+}
+
+struct Contorno: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.body.weight(.medium))
+            .foregroundStyle(Color.primary)
+            .padding(.vertical, 14)
+            .padding(.horizontal, 16)
+            .overlay(Capsule().stroke(Color.primary.opacity(0.3), lineWidth: 1))
+            .contentShape(Capsule())
+            .opacity(configuration.isPressed ? 0.6 : 1)
+    }
+}
