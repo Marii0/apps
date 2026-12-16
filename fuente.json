@@ -227,6 +227,14 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.0.2",
+          "date": "2026-12-16",
+          "localizedDescription": "Recetas por categorías, tiempo aproximado de cada comida en la semana, lista de compras plegada por secciones y orden de trabajo también para tus propias recetas.",
+          "downloadURL": "https://github.com/Marii0/apps/releases/download/cocina/MiCocina.ipa",
+          "size": 1222958,
+          "minOSVersion": "14.0"
+        },
+        {
           "version": "1.0.1",
           "date": "2026-12-16",
           "localizedDescription": "Ícono nuevo: el chef de Mario sobre el verde de la app.",
