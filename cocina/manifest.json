@@ -1,0 +1,13 @@
+{
+  "name": "Mi Cocina",
+  "short_name": "Mi Cocina",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FCF7EC",
+  "theme_color": "#FCF7EC",
+  "icons": [
+    { "src": "icons/icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

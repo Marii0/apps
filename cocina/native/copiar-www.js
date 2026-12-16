@@ -3,5 +3,5 @@ const fs = require('fs'), path = require('path');
 const raiz = path.join(__dirname, '..'), destino = path.join(raiz, 'www');
 fs.rmSync(destino, { recursive: true, force: true });
 fs.mkdirSync(destino);
-['index.html', 'icons'].forEach(n => fs.cpSync(path.join(raiz, n), path.join(destino, n), { recursive: true }));
+['index.html', 'icons', 'manifest.json', 'sw.js'].forEach(n => fs.cpSync(path.join(raiz, n), path.join(destino, n), { recursive: true }));
 console.log('www lista');

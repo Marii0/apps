@@ -1,6 +1,6 @@
 {
   "name": "mi-cocina",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Mi Cocina: recetario, plan de la semana, lista de compras y calendario de lo cocinado. Este archivo solo se usa para compilar la app nativa de iOS.",
   "scripts": {

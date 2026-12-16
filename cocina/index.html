@@ -2646,6 +2646,9 @@ document.addEventListener('submit',e=>{e.preventDefault();
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(Z)cierraZoom();else cierra()}});
 window.addEventListener('hashchange',route);
+/* app en la pantalla de inicio cuando se abre desde GitHub Pages: ícono, manifiesto y funcionamiento sin internet */
+if(/github\.io$/.test(location.hostname)){[['apple-touch-icon','icons/icon-180.png'],['manifest','manifest.json']].forEach(x=>{const l=document.createElement('link');l.rel=x[0];l.href=x[1];document.head.appendChild(l)});
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})}
 if(purga())saveS();
 imgP.then(()=>{if(view!=='editar')render()});
 route();
