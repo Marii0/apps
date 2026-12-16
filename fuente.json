@@ -46,7 +46,7 @@
           "date": "2026-12-15",
           "localizedDescription": "Lector de QRs de la pantalla: iconito junto a Ajustes, y «Leer QR» al mantener presionado Grabar pantalla en el Centro de control. Avisa con notificación (tocar para abrir, mantener para copiar). Ahora pide iOS 16 o más nuevo.",
           "downloadURL": "https://github.com/Marii0/apps/releases/download/lector/MiLector.ipa",
-          "size": 13646136,
+          "size": 13829175,
           "minOSVersion": "16.0"
         },
         {
