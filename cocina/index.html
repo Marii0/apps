@@ -2074,6 +2074,78 @@ function ordena(ids){
 }
 
 
+/* ===== v11b: dos recetas que pasó Mario (California con queso crema y sushi empanizado) ===== */
+const ARROZ_M=[{id:'arroz_sushi',q:1,u:'taza'},{id:'agua',q:1.25,u:'taza',nota:'aproximado: depende del arroz'},{id:'vinagre_arroz',q:2,u:'cda'},{id:'azucar',q:1,u:'cda'},{id:'sal',q:.5,u:'cdta'}];
+const ARROZ_MV=[['Lavar el arroz','Varias veces, hasta que el agua salga casi transparente.','Quita el almidón suelto. Sin lavar queda como engrudo.'],['No destapar','La olla se queda tapada los 13 minutos y los 10 de reposo.','El vapor es el que termina de cocer el grano.'],['Arroz tibio para sazonar','El vinagre entra cuando el arroz todavía está tibio.','Tibio lo absorbe. Frío, el vinagre se queda encima.']];
+BASE.push(
+{id:'california-queso',base:1,rinde:'Cada porción es 1 rollo de 6 a 8 piezas.',nombre:'California roll con queso crema',desc:'Tu receta de sushi frío: surimi, aguacate, pepino y queso crema, con el alga por fuera, que es la forma más fácil de enrollar.',porciones:2,min:70,nivel:2,tipo:['sushi','comida','cena'],hab:['sushi','arroz','cuchillo'],
+ aprende:'Cocer y sazonar el arroz, y enrollar firme con el tapete.',
+ fuente:[['Receta que me pasaste tú (16 de diciembre)','']],
+ cambios:'Ingredientes y pasos son los tuyos. Lo que precisé yo: queso crema «al gusto» son 60 g (una tira de 30 g por rollo), ajonjolí 1 cucharada, y los tiempos del arroz (13 minutos al mínimo y 10 de reposo), que tu receta deja en «hasta que esté suave». Así como está escrita, el alga queda por fuera. Para el arroz por fuera, como en tu foto, la técnica de voltear el alga está en «Rollo California». No la he cocinado.',
+ ings:ARROZ_M.concat([{id:'nori',q:2,u:'hoja',nota:'una hoja entera por rollo'},{id:'surimi',q:4,u:'pza',nota:'2 barras por rollo'},{id:'aguacate',q:.5,u:'pza'},{id:'pepino',q:.5,u:'pza'},{id:'queso_crema',q:60,u:'g',nota:'una tira de 30 g por rollo'},{id:'ajonjoli',q:1,u:'cda'},{id:'soya',q:2,u:'cda',nota:'para servir',opc:1}]),
+ uts:['olla_mediana','colador','pala_arroz','makisu','cuchillo','tabla','tazones','medidoras','Tazón ancho o charola para enfriar el arroz','Trapo de cocina húmedo'],
+ vars:ARROZ_MV.concat([['El borde libre','Deja 2 cm de alga sin arroz en el lado lejano.','Ese borde es el que sella el rollo.'],['El relleno','Una sola línea, cerca del borde que está hacia ti.','Mucho relleno revienta el rollo.'],['El cuchillo','Con filo y mojado en cada corte.','Seco arrastra el arroz y aplasta la pieza.']]),
+ fallas:SUSHI_FALLAS,
+ gourmet:['Piezas del mismo grosor, con el corte hacia arriba.','Ajonjolí solo encima, al final.','Soya en un platito. El aderezo de chipotle o la salsa tampico, en línea fina o aparte.'],
+ crit:['Rollo redondo y bien cerrado','Arroz parejo, sin huecos','6 a 8 piezas iguales','Relleno al centro'],
+ pasos:[
+ {t:'Lava el arroz',x:'Pon {arroz_sushi} de arroz en un tazón, cúbrelo con agua fría, muévelo con la mano y tira el agua. Repite hasta que salga casi transparente. Escúrrelo en el colador.',listo:'El agua ya no sale blanca.'},
+ {t:'Cuece',x:'Pasa el arroz a la olla con {agua} de agua. Tapa y pon a fuego medio hasta que hierva. En cuanto hierva, baja la flama al mínimo e inicia el cronómetro. No destapes.',fuego:1,seg:780,k:'P'},
+ {t:'Reposo tapado',x:'Apaga y deja la olla tapada.',seg:600,k:'R'},
+ {t:'Sazona',x:'En un tazón chico mezcla {vinagre_arroz} de vinagre de arroz, {azucar} de azúcar y {sal} de sal hasta que no se vean granos. Pasa el arroz tibio al tazón ancho, vierte la mezcla y revuelve cortando con la pala, sin aplastar.',listo:'El arroz brilla y no queda charco de vinagre.'},
+ {t:'Deja enfriar',x:'Tapa el arroz con el trapo húmedo y déjalo a temperatura ambiente.',seg:900,k:'R',listo:'Tibio o a temperatura ambiente. No lo metas al refri.'},
+ {t:'Corta el relleno',x:'Pela {pepino} de pepino, quítale las semillas con una cuchara y córtalo en tiras de 1 cm. Corta {aguacate} de aguacate en rebanadas de ½ cm. Corta {queso_crema} de queso crema en 2 tiras largas.'},
+ {t:'Alga y arroz',x:'Pon una hoja de alga sobre el tapete, con el lado brillante hacia abajo. Mójate las manos y extiende la mitad del arroz en una capa pareja, dejando 2 cm de alga libres en el borde lejano.',listo:'Capa delgada: se alcanza a adivinar el alga debajo.'},
+ {t:'Relleno',x:'A 3 cm del borde cercano a ti pon en línea 2 barras de surimi, 2 tiras de pepino, 3 rebanadas de aguacate y 1 tira de queso crema.'},
+ {t:'Enrolla',x:'Levanta el tapete con los pulgares, detén el relleno con los otros dedos y rueda hacia adelante apretando a todo lo largo. Moja con un dedo el borde libre de alga para que selle. Deja el rollo 1 minuto con la unión hacia abajo.',listo:'Rollo firme. No se abre al soltarlo.'},
+ {t:'Corta',x:'Moja el cuchillo. Corta el rollo a la mitad y cada mitad en 3 o 4 piezas, deslizando sin aplastar. Limpia y moja el cuchillo entre cortes.',listo:'6 a 8 piezas con el corte limpio.'},
+ {t:'Decora y sirve',x:'Repite con el segundo rollo. Espolvorea {ajonjoli} de ajonjolí y sirve con soya.',ojo:'Es sushi frío: cómelo el mismo día.'}]},
+{id:'sushi-empanizado',base:1,rinde:'Cada porción es 1 rollo de 6 a 8 piezas.',nombre:'Sushi empanizado y frito',desc:'Tu receta de sushi caliente: el rollo entero se pasa por harina, huevo y panko, y se fríe hasta dorar. Crujiente por fuera, cremoso por dentro.',porciones:2,min:85,nivel:3,tipo:['sushi','comida','cena'],hab:['sushi','fuego','cuchillo'],
+ aprende:'Empanizar en tres pasos y freír a temperatura controlada.',
+ fuente:[['Receta que me pasaste tú (16 de diciembre)','']],
+ cambios:'Ingredientes y pasos son los tuyos; el arroz se hace igual que en tu California roll. Lo que precisé yo: queso crema 60 g, medio aguacate y medio pepino (tu receta no dice cuánto), 2 tazas de aceite para tener 3 cm en un sartén hondo, y la temperatura y el tiempo de fritura (175 a 180 °C, de 2 a 3 minutos), que tu receta deja en «hasta que esté dorado». Con camarón cocido en lugar de surimi, son 3 camarones medianos por rollo. No la he cocinado.',
+ ings:ARROZ_M.concat([{id:'nori',q:2,u:'hoja',nota:'una hoja entera por rollo'},{id:'surimi',q:4,u:'pza',nota:'o 6 camarones medianos cocidos'},{id:'queso_crema',q:60,u:'g',nota:'una tira de 30 g por rollo'},{id:'aguacate',q:.5,u:'pza'},{id:'pepino',q:.5,u:'pza'},{id:'harina',q:.5,u:'taza'},{id:'huevo',q:1,u:'pza'},{id:'panko',q:.5,u:'taza'},{id:'aceite',q:2,u:'taza',nota:'para freír: 3 cm de alto en el sartén'}]),
+ uts:['olla_mediana','colador','pala_arroz','makisu','sarten_hondo','pinzas','termometro','cuchillo','tabla','tazones','medidoras','3 platos hondos para empanizar','Papel de cocina','Trapo de cocina húmedo'],
+ vars:ARROZ_MV.concat([['Rollo apretado y sellado','Aprieta con el tapete y sella el borde con agua.','Un rollo flojo se abre en el aceite.'],['Harina, huevo, panko','En ese orden, cubriendo también las puntas.','La harina seca la superficie, el huevo pega y el panko hace la costra.'],['El aceite','A 175 o 180 °C. Sin termómetro: una miga de panko burbujea al instante y se dora en unos 30 segundos.','Frío, el rollo chupa aceite. Muy caliente, se quema antes de calentarse por dentro.'],['Un rollo a la vez','Gíralo con las pinzas para que dore parejo.','Dos rollos bajan la temperatura del aceite.']]),
+ fallas:[['Se abrió al freír','El rollo estaba flojo o mal sellado.','Aprieta más con el tapete y sella el borde antes de empanizar.'],['Quedó grasoso','El aceite estaba frío.','Espera a 175 °C y fríe un rollo a la vez.'],['Se quemó por fuera','El aceite estaba demasiado caliente.','Baja la flama. Debe tardar de 2 a 3 minutos en dorar.'],['El empanizado se cae','Faltó harina o huevo en alguna parte.','Cubre todo el rollo en cada paso y aprieta el panko con la mano.'],['Se aplasta al cortar','Cuchillo sin filo o seco.','Cuchillo mojado, y corta con movimientos de vaivén sin presionar.']],
+ gourmet:['Salsa de anguila y mayonesa picante en zigzag fino sobre las piezas ya cortadas.','Ajonjolí encima y, si tienes, cebollín picado.','Sírvelo de inmediato: la costra se ablanda al esperar.'],
+ crit:['Costra dorada pareja, sin partes pálidas ni quemadas','Rollo entero, sin abrirse','Piezas del mismo grosor','No escurre aceite'],
+ pasos:[
+ {t:'Lava y cuece el arroz',x:'Lava {arroz_sushi} de arroz hasta que el agua salga casi transparente y escúrrelo. Pásalo a la olla con {agua} de agua, tapa y pon a fuego medio hasta que hierva. Baja al mínimo e inicia el cronómetro. No destapes.',fuego:1,seg:780,k:'P'},
+ {t:'Reposo tapado',x:'Apaga y deja la olla tapada.',seg:600,k:'R'},
+ {t:'Sazona y enfría',x:'Mezcla {vinagre_arroz} de vinagre de arroz, {azucar} de azúcar y {sal} de sal hasta disolver. Pasa el arroz tibio a un tazón ancho, vierte la mezcla y revuelve cortando con la pala. Tápalo con el trapo húmedo y déjalo enfriar.',seg:900,k:'R',listo:'Tibio o a temperatura ambiente.'},
+ {t:'Corta el relleno',x:'Pela {pepino} de pepino, quítale las semillas y córtalo en tiras de 1 cm. Corta {aguacate} de aguacate en rebanadas de ½ cm y {queso_crema} de queso crema en 2 tiras.'},
+ {t:'Arma y enrolla',x:'Pon una hoja de alga en el tapete, lado brillante hacia abajo. Con las manos mojadas extiende la mitad del arroz, dejando 2 cm libres en el borde lejano. Pon en línea 2 barras de surimi, 1 tira de queso crema, 3 rebanadas de aguacate y 2 tiras de pepino. Enrolla apretando, sella el borde con agua y repite con el otro rollo.',listo:'Dos rollos firmes y bien cerrados.'},
+ {t:'Estación para empanizar',x:'Pon en fila tres platos hondos: {harina} de harina, {huevo} batido con un tenedor y {panko} de panko.'},
+ {t:'Empaniza',x:'Pasa cada rollo entero por la harina y sacude el exceso. Luego por el huevo, y al final por el panko, apretando con la mano. Cubre también las puntas.',listo:'No se ve alga por ningún lado.'},
+ {t:'Calienta el aceite',x:'Pon {aceite} de aceite en el sartén hondo a fuego medio-alto.',fuego:3,listo:'175 a 180 °C. Sin termómetro: una miga de panko burbujea al instante.',ojo:'Aceite caliente: no dejes el sartén solo, mantén lejos el agua y ten una tapa a la mano por si hay que sofocar.'},
+ {t:'Fríe',x:'Baja un rollo al aceite con las pinzas, alejándolo de ti. Gíralo cada 30 segundos para que dore por todos lados. Sácalo y fríe el otro.',fuego:3,seg:150,listo:'Dorado parejo, color galleta oscuro.'},
+ {t:'Escurre',x:'Deja los rollos sobre papel de cocina.',seg:60},
+ {t:'Corta y sirve',x:'Con el cuchillo mojado, corta cada rollo en 6 a 8 piezas con movimientos de vaivén. Sirve caliente con salsa de anguila y mayonesa picante.',ojo:'Es sushi caliente: se sirve recién frito.'}]}
+);
+/* dibujos */
+const pzMaki=(x,y,r,cen)=>`<g transform="translate(${x} ${y})"><circle r="${r}" fill="#1f3b2c"/><circle r="${r-2.6}" fill="#fffdf6"/><circle r="${(r*.5).toFixed(1)}" fill="${cen[0]}"/><circle cx="${(-r*.18).toFixed(1)}" cy="${(r*.12).toFixed(1)}" r="${(r*.22).toFixed(1)}" fill="${cen[1]}"/><circle cx="${(r*.2).toFixed(1)}" cy="${(-r*.14).toFixed(1)}" r="${(r*.2).toFixed(1)}" fill="${cen[2]}"/></g>`;
+const pzFrito=(x,y,r,cen)=>`<g transform="translate(${x} ${y})"><circle r="${r}" fill="#d99a3a" stroke="#a8691c" stroke-width="2"/>${scat(0,0,r-1,12,x*3+y,dot('#f0c878',1.5))}${pzMaki(0,0,r-5,cen).replace(/^<g[^>]*>/,'<g>')}</g>`;
+Object.assign(PLATO,{
+'california-queso':{f:()=>REC+fila((x,y)=>pzMaki(x,y,15,['#fbe9c9','#f08a6c','#8fc45a']),152)+fila((x,y)=>scat(x,y,9,3,x,dot('#d9b45a',1.4)),152)+platito(262,206,18,'#3b2314')+'<path d="M36 212q12-11 24 0q12 11 24 0" fill="none" stroke="#f3b6c4" stroke-width="7" stroke-linecap="round"/><circle cx="104" cy="212" r="7" fill="#8fc45a"/>',
+ t:[[1,92,116],[2,228,116],[3,228,206],[4,60,186]],
+ l:['Piezas del mismo grosor, en línea, con el corte hacia arriba.','Alga por fuera y relleno al centro. Ajonjolí encima.','Soya en un platito aparte.','Jengibre y wasabi a un lado, si los usas.'],
+ k:'Rollo redondo y cerrado. Si el relleno queda cargado a un lado, pusiste la línea muy cerca del centro.'},
+'sushi-empanizado':{f:()=>REC+[0,1,2,3,4,5].map(i=>pzFrito(52+i*43,152,20,['#fbe9c9','#f08a6c','#8fc45a'])).join('')+zig(34,144,250,'#2b1a10',1.8)+zig(38,160,244,'#fff3d6',1.8)+[0,1,2,3,4,5].map(i=>scat(52+i*43,152,8,3,i+2,dot('#fffdf6',1.5))).join('')+platito(262,214,17,'#2b1a10'),
+ t:[[1,52,112],[2,160,196],[3,228,214]],
+ l:['Costra dorada pareja alrededor de cada pieza.','Salsa de anguila y mayonesa picante en zigzag fino, con ajonjolí.','Más salsa de anguila en un platito.'],
+ k:'Dorado, no café oscuro. Se sirve recién frito para que truene.'}
+});
+/* orden de trabajo y con qué va */
+const ARROZ_MF=[['Lava el arroz hasta que el agua salga casi transparente',5,'A'],['Arroz al fuego hasta que hierva; luego al mínimo',5,'A'],['Arroz tapado, sin destapar',13,'P'],['Arroz en reposo, tapado',10,'R'],['Mezcla el vinagre con azúcar y sal, y sazona el arroz cortando',6,'A'],['El arroz se enfría tapado con un trapo húmedo',15,'R']];
+Object.assign(PLAN,{
+'california-queso':{pre:3,frio:1,comp:[{n:'California roll con queso crema',h:20,f:ARROZ_MF.concat([['Arma, enrolla y corta los 2 rollos',12,'A']])},{n:'Relleno del California',ord:2,h:60,esp:'Tapado, en el refri.',f:[['Corta pepino, aguacate y queso crema',6,'A']]}]},
+'sushi-empanizado':{pre:3,comp:[{n:'Sushi empanizado',h:3,f:ARROZ_MF.concat([['Arma y enrolla los 2 rollos; empanízalos con harina, huevo y panko',14,'A'],['Calienta el aceite a 175 °C, sin dejarlo solo',5,'A'],['Fríe un rollo a la vez, girándolo',6,'A'],['Escurre en papel, corta y pon las salsas',4,'A']])},{n:'Relleno del empanizado',ord:2,h:60,esp:'Tapado, en el refri.',f:[['Corta pepino, aguacate y queso crema',6,'A']]}]}
+});
+Object.assign(ACOMP,{'california-queso':{g:['sushi-empanizado'],e:['pepino-ajonjoli'],b:['highball']},'sushi-empanizado':{g:['california-queso'],e:['pepino-ajonjoli'],s:['salsa-anguila','mayo-picante'],b:['highball']}});
+Object.assign(PORQ,{'california-queso':'frío y fresco: contrasta con el rollo frito','sushi-empanizado':'el rollo caliente y crujiente de la mesa'});
+
+
 /* ===================== Mi Cocina v10: recetario, semana, lista y calendario ===================== */
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 function toast(t){const o=document.querySelector('.toast');if(o)o.remove();const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),3000)}
