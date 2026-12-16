@@ -203,6 +203,14 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.0.1",
+          "date": "2026-12-16",
+          "localizedDescription": "Ícono nuevo: el chef de Mario sobre el verde de la app.",
+          "downloadURL": "https://github.com/Marii0/apps/releases/download/cocina/MiCocina.ipa",
+          "size": 1220719,
+          "minOSVersion": "14.0"
+        },
+        {
           "version": "1.0.0",
           "date": "2026-12-15",
           "localizedDescription": "Primera versión: 42 recetas, semana en tres modos, lista de compras palomeable, calendario de lo cocinado con aviso del refri, tips y editor de recetas con foto propia.",
