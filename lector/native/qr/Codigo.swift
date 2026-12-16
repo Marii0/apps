@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 
 /// Qué trae un QR y qué se puede hacer con él. Lo usan la app y la extensión que mira la pantalla.
 struct LecturaQR {
@@ -114,6 +115,31 @@ enum MiQR {
         let busqueda = t.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
         return LecturaQR(texto: bruto, categoria: "MIQR_TEXTO", titulo: "Texto del QR (copiado)", cuerpo: t,
                          accion: "Buscar en Safari", url: URL(string: "https://www.google.com/search?q=" + busqueda), copia: t)
+    }
+
+    // MARK: Último QR encontrado
+    // La extensión lo deja en un portapapeles privado (solo lo ven Mi Lector y su extensión),
+    // para que al tocar "Go to Application" Mi Lector lo abra en Safari al instante.
+    private static let privado = "io.github.marii0.milector.qr"
+
+    static func guardarPendiente(id: String, texto: String) {
+        let datos: [String: Any] = ["id": id, "texto": texto, "fecha": Date().timeIntervalSince1970]
+        guard let json = try? JSONSerialization.data(withJSONObject: datos),
+              let tablero = UIPasteboard(name: UIPasteboard.Name(privado), create: true) else { return }
+        tablero.setData(json, forPasteboardType: "public.json")
+    }
+
+    static func leerPendiente() -> (id: String, texto: String, fecha: Date)? {
+        guard let tablero = UIPasteboard(name: UIPasteboard.Name(privado), create: false),
+              let json = tablero.data(forPasteboardType: "public.json"),
+              let d = try? JSONSerialization.jsonObject(with: json) as? [String: Any],
+              let id = d["id"] as? String, let texto = d["texto"] as? String,
+              let f = d["fecha"] as? Double else { return nil }
+        return (id, texto, Date(timeIntervalSince1970: f))
+    }
+
+    static func borrarPendiente() {
+        UIPasteboard(name: UIPasteboard.Name(privado), create: false)?.items = []
     }
 
     /// Enlace web: "https://...", "www.algo.com" o "algo.com/ruta".

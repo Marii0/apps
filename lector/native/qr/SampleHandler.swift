@@ -76,13 +76,15 @@ class SampleHandler: RPBroadcastSampleHandler {
 
     private func terminar(con textos: [String]) {
         // Se copia solo lo principal del primer QR (el enlace, la contraseña del Wi-Fi, el texto...).
+        let ids = textos.prefix(3).map { _ in UUID().uuidString }
         if let primero = textos.first {
             UIPasteboard.general.string = MiQR.leer(primero).copia
+            MiQR.guardarPendiente(id: ids[0], texto: primero)
         }
         let grupo = DispatchGroup()
-        for t in textos.prefix(3) {
+        for (i, t) in textos.prefix(3).enumerated() {
             grupo.enter()
-            avisar(t) { grupo.leave() }
+            avisar(t, id: ids[i]) { grupo.leave() }
         }
         _ = grupo.wait(timeout: .now() + 2)
 
@@ -91,14 +93,14 @@ class SampleHandler: RPBroadcastSampleHandler {
             mensaje = "No encontré ningún QR en 2 minutos."
         } else {
             let l = MiQR.leer(textos[0])
-            mensaje = "Ya está copiado. Toca la notificación para \(l.accion.lowercased()).\n\n" + l.cuerpo
+            mensaje = "Toca «Go to Application» para \(l.accion.lowercased()). También ya está copiado.\n\n" + l.cuerpo
         }
         let error = NSError(domain: "MiQR", code: textos.isEmpty ? 2 : 1,
                             userInfo: [NSLocalizedDescriptionKey: mensaje])
         finishBroadcastWithError(error)
     }
 
-    private func avisar(_ texto: String, listo: @escaping () -> Void) {
+    private func avisar(_ texto: String, id: String, listo: @escaping () -> Void) {
         let l = MiQR.leer(texto)
         let c = UNMutableNotificationContent()
         c.title = l.titulo
@@ -108,7 +110,7 @@ class SampleHandler: RPBroadcastSampleHandler {
         c.categoryIdentifier = l.categoria
         c.threadIdentifier = "miqr"
         c.userInfo = [MiQR.claveTexto: texto]
-        let aviso = UNNotificationRequest(identifier: UUID().uuidString, content: c, trigger: nil)
+        let aviso = UNNotificationRequest(identifier: id, content: c, trigger: nil)
         UNUserNotificationCenter.current().add(aviso) { _ in listo() }
     }
 }

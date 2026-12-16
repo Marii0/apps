@@ -72,6 +72,8 @@ final class QRHistorial: ObservableObject {
         }
     }
 
+    func yaVisto(_ id: String) -> Bool { vistos.contains(id) }
+
     func marcarVisto(_ id: String) {
         vistos.insert(id)
         UserDefaults.standard.set(Array(vistos.suffix(300)), forKey: claveVistos)

@@ -40,6 +40,40 @@ final class QRAvisos: NSObject, UNUserNotificationCenterDelegate {
         }
         centro.setNotificationCategories(categorias)
         pedirPermiso()
+        // Al entrar a Mi Lector (por ejemplo con "Go to Application") se abre el QR recién encontrado.
+        NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification,
+                                               object: nil, queue: .main) { [weak self] _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                Task { @MainActor in self?.revisarPendiente() }
+            }
+        }
+    }
+
+    /// Si hace menos de 3 minutos se encontró un QR que todavía no se usó, hace su acción (Safari, Llamar...).
+    @MainActor
+    func revisarPendiente() {
+        if let p = MiQR.leerPendiente() {
+            MiQR.borrarPendiente()
+            if Date().timeIntervalSince(p.fecha) < 180, !QRHistorial.shared.yaVisto(p.id) {
+                usar(id: p.id, texto: p.texto, fecha: p.fecha, accion: MiQR.abrir)
+                UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [p.id])
+                return
+            }
+        }
+        // Respaldo: la notificación que llegó y no se tocó.
+        UNUserNotificationCenter.current().getDeliveredNotifications { avisos in
+            let reciente = avisos
+                .filter { $0.request.content.categoryIdentifier.hasPrefix(MiQR.prefijo) && Date().timeIntervalSince($0.date) < 180 }
+                .max { $0.date < $1.date }
+            guard let a = reciente, let t = a.request.content.userInfo[MiQR.claveTexto] as? String else { return }
+            let id = a.request.identifier
+            let fecha = a.date
+            Task { @MainActor in
+                guard !QRHistorial.shared.yaVisto(id) else { return }
+                self.usar(id: id, texto: t, fecha: fecha, accion: MiQR.abrir)
+                UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: [id])
+            }
+        }
     }
 
     func pedirPermiso() {
@@ -101,40 +135,43 @@ final class QRAvisos: NSObject, UNUserNotificationCenterDelegate {
         guard let texto = aviso.content.userInfo[MiQR.claveTexto] as? String else {
             completionHandler(); return
         }
-        let accion = response.actionIdentifier
+        let accion = response.actionIdentifier == UNNotificationDefaultActionIdentifier ? MiQR.abrir : response.actionIdentifier
         let fecha = response.notification.date
-        let l = MiQR.leer(texto)
         Task { @MainActor in
-            QRHistorial.shared.marcarVisto(aviso.identifier)
-            let c = QRHistorial.shared.agregar(texto, fecha: fecha)
-            switch accion {
-            case MiQR.accionCopiar:
-                UIPasteboard.general.string = l.copia
-            case MiQR.copiar2:
-                UIPasteboard.general.string = l.copia2 ?? l.copia
-            case MiQR.mensaje:
-                if let u = l.urlMensaje { UIApplication.shared.open(u) }
-            case UNNotificationDefaultActionIdentifier, MiQR.abrir:
-                UIPasteboard.general.string = l.copia
-                if let u = l.url {
-                    UIApplication.shared.open(u) { abrio in
-                        guard !abrio else { return }
-                        if l.categoria == "MIQR_WIFI" {
-                            // Si no deja ir directo a Wi-Fi, abre Ajustes.
-                            UIApplication.shared.open(URL(string: "App-prefs:")!) { ok in
-                                if !ok { Task { @MainActor in self.mostrar(c) } }
-                            }
-                        } else {
-                            Task { @MainActor in self.mostrar(c) }
-                        }
+            if let p = MiQR.leerPendiente(), p.id == aviso.identifier { MiQR.borrarPendiente() }
+            self.usar(id: aviso.identifier, texto: texto, fecha: fecha, accion: accion)
+            completionHandler()
+        }
+    }
+
+    @MainActor
+    func usar(id: String, texto: String, fecha: Date, accion: String) {
+        QRHistorial.shared.marcarVisto(id)
+        let c = QRHistorial.shared.agregar(texto, fecha: fecha)
+        let l = MiQR.leer(texto)
+        switch accion {
+        case MiQR.accionCopiar:
+            UIPasteboard.general.string = l.copia
+        case MiQR.copiar2:
+            UIPasteboard.general.string = l.copia2 ?? l.copia
+        case MiQR.mensaje:
+            if let u = l.urlMensaje { UIApplication.shared.open(u) }
+        case MiQR.abrir:
+            UIPasteboard.general.string = l.copia
+            guard let u = l.url else { mostrar(c); return }
+            UIApplication.shared.open(u) { abrio in
+                guard !abrio else { return }
+                if l.categoria == "MIQR_WIFI" {
+                    // Si no deja ir directo a Wi-Fi, abre Ajustes.
+                    UIApplication.shared.open(URL(string: "App-prefs:")!) { ok in
+                        if !ok { Task { @MainActor in self.mostrar(c) } }
                     }
                 } else {
-                    self.mostrar(c)
+                    Task { @MainActor in self.mostrar(c) }
                 }
-            default:
-                break
             }
-            completionHandler()
+        default:
+            break
         }
     }
 }
