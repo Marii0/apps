@@ -1,6 +1,6 @@
 {
   "name": "mi-lector",
-  "version": "1.10.0",
+  "version": "1.10.1",
   "private": true,
   "description": "Mi Lector: lee en voz alta tus PDF, EPUB y TXT sin internet. Este archivo solo se usa para compilar la app nativa de iOS.",
   "scripts": {

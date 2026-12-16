@@ -227,9 +227,16 @@ struct QRFila: View {
     }
 
     private var icono: String {
-        if MiQR.wifi(codigo.texto) != nil { return "wifi" }
-        if MiQR.enlace(codigo.texto) != nil { return "link" }
-        return "text.alignleft"
+        switch MiQR.leer(codigo.texto).categoria {
+        case "MIQR_WIFI": return "wifi"
+        case "MIQR_ENLACE", "MIQR_APP": return "link"
+        case "MIQR_TELEFONO": return "phone"
+        case "MIQR_SMS": return "message"
+        case "MIQR_CORREO": return "envelope"
+        case "MIQR_MAPA": return "mappin"
+        case "MIQR_DATOS": return "person.crop.rectangle"
+        default: return "text.alignleft"
+        }
     }
 }
 
@@ -267,18 +274,19 @@ struct QRDetalle: View {
             }
 
             VStack(spacing: 10) {
-                if let url = MiQR.enlace(codigo.texto) {
+                if let url = MiQR.leer(codigo.texto).url {
                     Button {
+                        UIPasteboard.general.string = MiQR.leer(codigo.texto).copia
                         abrirURL(url)
                         cerrar()
                     } label: {
-                        Text("Abrir").frame(maxWidth: .infinity)
+                        Text(MiQR.leer(codigo.texto).accion).frame(maxWidth: .infinity)
                     }
                     .buttonStyle(QRLleno())
                 }
                 HStack(spacing: 10) {
                     Button {
-                        UIPasteboard.general.string = MiQR.wifi(codigo.texto)?.clave ?? codigo.texto
+                        UIPasteboard.general.string = MiQR.leer(codigo.texto).copia
                         withAnimation { copiado = true }
                     } label: {
                         Label(copiado ? "Copiado" : (MiQR.wifi(codigo.texto)?.clave != nil ? "Copiar contraseña" : "Copiar"),
@@ -299,9 +307,7 @@ struct QRDetalle: View {
     }
 
     private var tipo: String {
-        if MiQR.wifi(codigo.texto) != nil { return "Wi-Fi" }
-        if let u = MiQR.enlace(codigo.texto) { return u.host ?? "Enlace" }
-        return "Texto"
+        MiQR.leer(codigo.texto).titulo.replacingOccurrences(of: " (copiado)", with: "")
     }
 }
 
@@ -321,7 +327,7 @@ struct QRAyuda: View {
                     paso(3, "Mantén presionado el botón de grabar",
                          "En el Centro de control, deja presionado el círculo de Grabación de pantalla, elige Leer QR y toca Iniciar transmisión.")
                     paso(4, "Espera la notificación",
-                         "En cuanto el QR aparece en pantalla te llega un aviso y la transmisión se detiene sola. Tócalo para abrir el enlace, o mantenlo presionado para copiar.")
+                         "En cuanto el QR aparece te llega un aviso, la transmisión se detiene sola y lo del QR ya queda copiado. Tócalo y te manda directo a Safari (o a Teléfono, Mapas, Correo, Wi-Fi, según el QR). Mantenlo presionado para ver todas las opciones.")
 
                     Text("No se graba ni se envía nada: la app solo mira la pantalla para buscar el QR. Si en 2 minutos no encuentra ninguno, se apaga sola.")
                         .font(.footnote)

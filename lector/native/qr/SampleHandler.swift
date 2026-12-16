@@ -1,3 +1,4 @@
+import UIKit
 import ReplayKit
 import Vision
 import UserNotifications
@@ -74,6 +75,10 @@ class SampleHandler: RPBroadcastSampleHandler {
     }
 
     private func terminar(con textos: [String]) {
+        // Se copia solo lo principal del primer QR (el enlace, la contraseña del Wi-Fi, el texto...).
+        if let primero = textos.first {
+            UIPasteboard.general.string = MiQR.leer(primero).copia
+        }
         let grupo = DispatchGroup()
         for t in textos.prefix(3) {
             grupo.enter()
@@ -85,8 +90,8 @@ class SampleHandler: RPBroadcastSampleHandler {
         if textos.isEmpty {
             mensaje = "No encontré ningún QR en 2 minutos."
         } else {
-            let lista = textos.prefix(3).map(MiQR.resumen).joined(separator: "\n\n")
-            mensaje = "QR encontrado. Toca la notificación para abrirlo.\n\n" + lista
+            let l = MiQR.leer(textos[0])
+            mensaje = "Ya está copiado. Toca la notificación para \(l.accion.lowercased()).\n\n" + l.cuerpo
         }
         let error = NSError(domain: "MiQR", code: textos.isEmpty ? 2 : 1,
                             userInfo: [NSLocalizedDescriptionKey: mensaje])
@@ -94,19 +99,13 @@ class SampleHandler: RPBroadcastSampleHandler {
     }
 
     private func avisar(_ texto: String, listo: @escaping () -> Void) {
+        let l = MiQR.leer(texto)
         let c = UNMutableNotificationContent()
-        if let w = MiQR.wifi(texto) {
-            c.title = "Wi-Fi: \(w.red)"
-            c.body = w.clave.map { "Contraseña: \($0)" } ?? "Sin contraseña"
-        } else if let u = MiQR.enlace(texto) {
-            c.title = u.host ?? "Enlace"
-            c.body = texto
-        } else {
-            c.title = "QR encontrado"
-            c.body = texto
-        }
+        c.title = l.titulo
+        c.body = l.cuerpo
+        c.subtitle = "Toca: \(l.accion) · Mantén presionado: más opciones"
         c.sound = .default
-        c.categoryIdentifier = MiQR.categoria
+        c.categoryIdentifier = l.categoria
         c.threadIdentifier = "miqr"
         c.userInfo = [MiQR.claveTexto: texto]
         let aviso = UNNotificationRequest(identifier: UUID().uuidString, content: c, trigger: nil)

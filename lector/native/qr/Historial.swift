@@ -58,7 +58,7 @@ final class QRHistorial: ObservableObject {
     func importarAvisos() {
         UNUserNotificationCenter.current().getDeliveredNotifications { avisos in
             let nuevos = avisos.compactMap { a -> (String, String, Date)? in
-                guard a.request.content.categoryIdentifier == MiQR.categoria,
+                guard a.request.content.categoryIdentifier.hasPrefix(MiQR.prefijo),
                       let t = a.request.content.userInfo[MiQR.claveTexto] as? String else { return nil }
                 return (a.request.identifier, t, a.date)
             }

@@ -31,10 +31,15 @@ final class QRAvisos: NSObject, UNUserNotificationCenterDelegate {
     func activar() {
         let centro = UNUserNotificationCenter.current()
         centro.delegate = self
-        let copiar = UNNotificationAction(identifier: MiQR.accionCopiar, title: "Copiar", options: [])
-        centro.setNotificationCategories([
-            UNNotificationCategory(identifier: MiQR.categoria, actions: [copiar], intentIdentifiers: [], options: [])
-        ])
+        var categorias = Set<UNNotificationCategory>()
+        for (id, botones) in MiQR.botones {
+            let acciones = botones.map { b in
+                UNNotificationAction(identifier: b.0, title: b.1, options: b.2 ? [.foreground] : [])
+            }
+            categorias.insert(UNNotificationCategory(identifier: id, actions: acciones, intentIdentifiers: [], options: []))
+        }
+        centro.setNotificationCategories(categorias)
+        pedirPermiso()
     }
 
     func pedirPermiso() {
@@ -87,7 +92,8 @@ final class QRAvisos: NSObject, UNUserNotificationCenterDelegate {
         }
     }
 
-    // Al tocar el aviso: si es enlace se abre directo; si no, se abre la ventana con el texto.
+    // Al tocar el aviso se hace la acción principal (Safari, Llamar, Mapas...) sin mostrar nada de Mi Lector.
+    // "Copiar" funciona sin abrir ninguna app.
     func userNotificationCenter(_ center: UNUserNotificationCenter,
                                 didReceive response: UNNotificationResponse,
                                 withCompletionHandler completionHandler: @escaping () -> Void) {
@@ -97,17 +103,36 @@ final class QRAvisos: NSObject, UNUserNotificationCenterDelegate {
         }
         let accion = response.actionIdentifier
         let fecha = response.notification.date
+        let l = MiQR.leer(texto)
         Task { @MainActor in
             QRHistorial.shared.marcarVisto(aviso.identifier)
             let c = QRHistorial.shared.agregar(texto, fecha: fecha)
-            if accion == MiQR.accionCopiar {
-                UIPasteboard.general.string = MiQR.wifi(texto)?.clave ?? texto
-            } else if accion == UNNotificationDefaultActionIdentifier {
-                if let url = MiQR.enlace(texto) {
-                    UIApplication.shared.open(url)
+            switch accion {
+            case MiQR.accionCopiar:
+                UIPasteboard.general.string = l.copia
+            case MiQR.copiar2:
+                UIPasteboard.general.string = l.copia2 ?? l.copia
+            case MiQR.mensaje:
+                if let u = l.urlMensaje { UIApplication.shared.open(u) }
+            case UNNotificationDefaultActionIdentifier, MiQR.abrir:
+                UIPasteboard.general.string = l.copia
+                if let u = l.url {
+                    UIApplication.shared.open(u) { abrio in
+                        guard !abrio else { return }
+                        if l.categoria == "MIQR_WIFI" {
+                            // Si no deja ir directo a Wi-Fi, abre Ajustes.
+                            UIApplication.shared.open(URL(string: "App-prefs:")!) { ok in
+                                if !ok { Task { @MainActor in self.mostrar(c) } }
+                            }
+                        } else {
+                            Task { @MainActor in self.mostrar(c) }
+                        }
+                    }
                 } else {
                     self.mostrar(c)
                 }
+            default:
+                break
             }
             completionHandler()
         }

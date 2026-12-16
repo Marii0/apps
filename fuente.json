@@ -42,6 +42,14 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.10.1",
+          "date": "2026-12-15",
+          "localizedDescription": "Leer QR: al tocar la notificación te manda directo a Safari (o a Teléfono, Mapas, Correo, Mensajes o Wi-Fi según el QR), sin mostrar Mi Lector. Lo del QR se copia solo. Manteniendo presionada la notificación salen todas las opciones (copiar, llamar, enviar mensaje...). Pide permiso de notificaciones al abrir la app.",
+          "downloadURL": "https://github.com/Marii0/apps/releases/download/lector/MiLector.ipa",
+          "size": 13829175,
+          "minOSVersion": "16.0"
+        },
+        {
           "version": "1.10.0",
           "date": "2026-12-15",
           "localizedDescription": "Lector de QRs de la pantalla: iconito junto a Ajustes, y «Leer QR» al mantener presionado Grabar pantalla en el Centro de control. Avisa con notificación (tocar para abrir, mantener para copiar). Ahora pide iOS 16 o más nuevo.",
