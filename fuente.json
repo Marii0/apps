@@ -42,6 +42,14 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.10.3",
+          "date": "2026-12-31",
+          "localizedDescription": "El avance llega al Kindle también cuando escuchas con la pantalla bloqueada. Si pausas sin Wi-Fi, se manda solo cuando vuelva. Ya no tapa lo que leíste en el Kindle con un avance viejo del iPhone.",
+          "downloadURL": "https://github.com/Marii0/apps/releases/download/lector/MiLector.ipa",
+          "size": 13883215,
+          "minOSVersion": "16.0"
+        },
+        {
           "version": "1.10.2",
           "date": "2026-12-15",
           "localizedDescription": "Leer QR: al tocar «Go to Application» (o la notificación) te manda directo a Safari, o a Teléfono, Mapas, Correo o Wi-Fi según el QR, sin quedarse en Mi Lector.",
