@@ -235,6 +235,14 @@
       "screenshots": [],
       "versions": [
         {
+          "version": "1.1.0",
+          "date": "2026-12-31",
+          "localizedDescription": "Lector de QRs de la pantalla: iconito junto a Ajustes y «Leer QR» en Grabar pantalla. Detecta mucho más rápido y abre lo que toca según el QR: enlace, teléfono, mensaje, correo, ubicación, contacto, evento o Wi-Fi. Instálala en SideStore conservando las extensiones.",
+          "downloadURL": "https://github.com/Marii0/apps/releases/download/cocina/MiCocina.ipa",
+          "size": 2811101,
+          "minOSVersion": "16.0"
+        },
+        {
           "version": "1.0.3",
           "date": "2026-12-16",
           "localizedDescription": "Dos recetas nuevas: California roll con queso crema y sushi empanizado y frito.",
