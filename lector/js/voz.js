@@ -21,7 +21,7 @@ function nativo() {
 
 // ---------- Motor nativo ----------
 function motorNativo(P) {
-  ['oracion', 'palabra', 'estado', 'temporizador', 'ia'].forEach(ev => P.addListener(ev, d => emitir(ev, d)));
+  ['oracion', 'palabra', 'estado', 'temporizador', 'ia', 'avance'].forEach(ev => P.addListener(ev, d => emitir(ev, d)));
   return {
     nativa: true,
     voces: async () => ((await P.voces()).voces || []).map(v => ({ ...v, genero: adivinarGenero(v) })),
@@ -34,6 +34,7 @@ function motorNativo(P) {
     temporizador: t => P.temporizador(t),
     estado: () => P.estado(),
     posicion: libro => P.posicion({ libro }),
+    avance: d => P.avance(d),
     probar: d => P.probar(d),
     detener: () => P.detener(),
     iaEstado: () => P.iaEstado(),

@@ -5,7 +5,7 @@ import { dividir, detectar, cargarDiccionarios, IDIOMAS_DETECTABLES, cargarPronu
 import { Voz } from './voz.js';
 import { Sync, SERVIDOR_KOREADER } from './kosync.js';
 
-const VERSION = '1.9.2';
+const VERSION = '1.10.3';
 const LPS = 14.5;          // letras por segundo a velocidad 1× (para estimar tiempos)
 const BL = 40;             // párrafos por bloque al pintar el texto
 
@@ -703,7 +703,7 @@ async function cargarLibro(id) {
   if (A.mezcla) await Promise.all([cargarDiccionarios(), cargarPronunciacion()]);
   calcularPartes();
   let pos = meta.pos || { i: 0, t: 0 };
-  try { const pn = await aTiempo(Voz.posicion(id), 3000, null); if (pn && pn.t > (pos.t || 0)) pos = pn; } catch (e) { /* sin posición nativa */ }
+  try { const pn = await aTiempo(Voz.posicion(id), 3000, null); if (pn && pn.t > (pos.t || 0)) pos = pn; if (pn && pn.enviada != null) meta.enviada = pn.enviada; } catch (e) { /* sin posición nativa */ }
   est.i = Math.min(Math.max(pos.i || 0, 0), ultimo);
   return L;
 }
@@ -725,7 +725,7 @@ function asegurarCargado() {
       piezasIA: Object.keys(L.piezas).map(k => ({ i: +k, p: L.piezas[k] })),
       finPar, idioma: idiomaLibro() });
     await Voz.config(configVoz());
-    if (L && L.meta.id === id) est.cargado = id;
+    if (L && L.meta.id === id) { est.cargado = id; await pasarAvance(); }
   })();
   cargando = { id, p };
   const fin = () => { if (cargando && cargando.p === p) cargando = null; };
@@ -782,7 +782,8 @@ let tGuardar = 0;
 function guardarPos(ya) {
   if (!L) return;
   const m = L.meta;
-  m.pos = { i: est.i, t: Date.now(), c: L.acum[est.i] || 0 };
+  // La hora solo cambia si te moviste: con ella se decide quién va más al día, el iPhone o el Kindle.
+  m.pos = { i: est.i, t: m.pos && m.pos.i === est.i && m.pos.t ? m.pos.t : Date.now(), c: L.acum[est.i] || 0 };
   m.pct = L.ors.length > 1 ? est.i / (L.ors.length - 1) : 0;
   m.total = L.total;
   if (ya || Date.now() - tGuardar > 2500) { tGuardar = Date.now(); DB.guardarLibro(m).catch(() => {}); }
@@ -832,17 +833,51 @@ function indiceDeKO(r) {
   const k = exacto >= 0 ? exacto : hijo >= 0 ? hijo : padre >= 0 ? padre : primero;
   return k < 0 ? porPct() : Math.min(L.primera[k], n);
 }
-let ultimoSubido = { id: '', i: -1, t: 0 }, avisoClave = false;
-async function subirAvance(forzar) {
-  if (!L || !Sync.cfg.auto || !sincronizable(L.meta)) return;
-  if (ultimoSubido.id === L.meta.id && ultimoSubido.i === est.i) return;
-  if (!forzar && Date.now() - ultimoSubido.t < 20000) return;
-  const prog = progresoKO(est.i);
-  if (prog == null) return;
-  ultimoSubido = { id: L.meta.id, i: est.i, t: Date.now() };
-  try { await Sync.subir(L.meta, prog, est.i / Math.max(1, L.ors.length - 1)); }
-  catch (e) { ultimoSubido.i = -1; if (e.message === 'clave' && !avisoClave) { avisoClave = true; toast('Revisa tu cuenta de KOReader en Ajustes'); } }
+// % como lo cuenta KOReader (por cantidad de texto, no por número de oraciones)
+const pctDe = i => i >= L.ors.length - 1 ? 1 : (L.acum[i] || 0) / Math.max(1, L.total);
+// El motor de voz manda el avance por su cuenta mientras lee: con la pantalla bloqueada este código está dormido.
+async function pasarAvance() {
+  if (!L || !Voz.avance || est.cargado !== L.meta.id) return;
+  const m = L.meta, puntos = [];
+  if (Sync.cfg.auto && sincronizable(m)) {
+    for (let i = 0; i < L.ors.length; i++) {
+      if (i && L.ors[i].p === L.ors[i - 1].p) continue;
+      const p = progresoKO(i);
+      if (p != null) puntos.push({ i, p });
+    }
+  }
+  try {
+    await Voz.avance(puntos.length ? { libro: m.id, url: Sync.cfg.servidor.replace(/\/+$/, '') + '/syncs/progress', usuario: Sync.cfg.usuario, clave: Sync.cfg.clave,
+      dispositivo: Sync.cfg.dispositivo, documento: Sync.documento(m), puntos } : {});
+  } catch (e) { console.error(e); }
 }
+// m.enviada = última oración que sí llegó al servidor. Si no te has movido de ahí no se vuelve a mandar,
+// para no taparle al Kindle un avance más nuevo. encima = true lo manda de todos modos.
+let ultimaSubida = 0, avisoClave = false;
+async function subirAvance(forzar, encima) {
+  if (!L || !Sync.cfg.auto || !sincronizable(L.meta)) return false;
+  const m = L.meta, i = est.i, prog = progresoKO(i), pct = pctDe(i);
+  if (prog == null || (!encima && m.enviada === i)) return false;
+  if (!encima && i === 0 && m.enviada == null) return false; // recién agregado, sin empezar
+  if (!forzar && Date.now() - ultimaSubida < 20000) return false;
+  ultimaSubida = Date.now();
+  try {
+    // Lo que se quedó sin mandar hace rato (no había internet): solo si el Kindle no va más al día
+    const t = (m.pos && m.pos.t) || 0;
+    if (!encima && Date.now() - t > 120000) {
+      const r = await Sync.bajar(m);
+      if (r && !r.mio && (r.timestamp || 0) * 1000 > t) return false;
+    }
+    if (!await Sync.subir(m, prog, pct)) return false;
+    m.enviada = i;
+    DB.guardarLibro(m).catch(() => {});
+    return true;
+  } catch (e) {
+    if (e.message === 'clave' && !avisoClave) { avisoClave = true; toast('Revisa tu cuenta de KOReader en Ajustes'); }
+    return false;
+  }
+}
+Voz.on('avance', d => { if (L && L.meta.id === d.libro) L.meta.enviada = d.i; });
 setInterval(() => { if (est.sonando && !document.hidden) subirAvance(false); }, 90000);
 
 // Al abrir un libro: si en el Kindle vas en otra parte, ofrece saltar ahí.
@@ -862,12 +897,12 @@ async function revisarKindle(manual) {
     const adelante = d && d.porcentaje - local > 0.02;
     if (d && d.porcentaje > 0 && d.estado !== 'complete' && Math.abs(d.porcentaje - local) > 0.02 && (manual || adelante || fechaK > ((L.meta.pos && L.meta.pos.t) || 0))) {
       r = { porcentaje: d.porcentaje, device: 'Kindle', timestamp: fechaK / 1000 };
-    } else { if (manual) { await subirAvance(true); toast('Listo: tu avance quedó guardado para el Kindle'); } return; }
+    } else { if (manual) toast(await subirAvance(true, true) ? 'Listo: tu avance quedó guardado para el Kindle' : 'No se pudo guardar el avance: revisa la conexión y que «Sincronizar solo» esté activado'); else subirAvance(true); return; }
   }
   let i = r.porcentaje != null ? indicePorPorcentaje(L.ors, r.porcentaje) : indiceDeKO(r);
   { const d = datoKindle(L.meta.archivo); if (r.porcentaje == null && d && d.porcentaje > 0 && d.estado !== 'complete' && (d.fecha || 0) > (r.timestamp || 0)) { const j = indicePorPorcentaje(L.ors, d.porcentaje); if (j > i + 2) i = j; } }
   if (Math.abs(i - est.i) <= 2) { if (manual) toast('Ya van parejos con el Kindle'); return; }
-  if (!manual && i <= est.i + 2 && (r.timestamp || 0) * 1000 < ((L.meta.pos && L.meta.pos.t) || 0)) { subirAvance(true); return; }
+  if (!manual && i <= est.i + 2 && (r.timestamp || 0) * 1000 < ((L.meta.pos && L.meta.pos.t) || 0)) { subirAvance(true, true); return; }
   const n = Math.max(1, L.ors.length - 1);
   const donde = i2 => { const c = capituloDe(i2), pg = paginaDe(i2); return (c ? c.t : pg ? 'página ' + pg : '') + ' · ' + Math.round(i2 / n * 100) + ' %'; };
   const h = hoja({ titulo: 'Avance en ' + (r.device && r.device !== 'Mi Lector' ? r.device : 'tu Kindle'), cuerpo:
@@ -877,7 +912,7 @@ async function revisarKindle(manual) {
     '<button class="boton sec" data-a="quedar" style="width:100%;justify-content:center">Seguir aquí</button>',
     alAccion: (a, el, hh) => {
       if (a === 'ir') { irA(i); toast('Saltaste a donde vas en el Kindle'); }
-      if (a === 'quedar') subirAvance(true);
+      if (a === 'quedar') subirAvance(true, true);
       hh.cerrar();
     } });
   return h;
@@ -1159,7 +1194,10 @@ document.addEventListener('visibilitychange', async () => {
     const e = await Voz.estado();
     if (e.libro === L.meta.id) {
       est.i = e.i; est.sonando = !!e.sonando; est.fin = e.fin || 0; est.pararEn = e.pararEn != null ? e.pararEn : null;
+      if (e.enviada != null) L.meta.enviada = e.enviada;
+      if (e.t && (!L.meta.pos || L.meta.pos.i !== e.i)) L.meta.pos = { i: e.i, t: e.t, c: L.acum[e.i] || 0 };
       seguir = true; marcar(est.i, true); pintarPlay(); pintarChips(); guardarPos(true);
+      subirAvance(true);
       if (vista === 'biblio') pintarBiblio();
     }
   } catch (err) { /* sin estado */ }
@@ -1541,7 +1579,7 @@ async function hojaAjustes() {
         '<div style="display:flex;gap:10px"><button class="boton" data-a="ko-entrar" style="flex:1;justify-content:center">Iniciar sesión</button><button class="boton sec" data-a="ko-crear" style="flex:1;justify-content:center">Crear cuenta</button></div>';
     } else {
       h += '<div class="lista"><div class="fila"><div class="txt"><b>Conectado como ' + esc(Sync.cfg.usuario) + '</b><span>' + esc(Sync.cfg.servidor.replace(/^https?:\/\//, '')) + '</span></div><svg class="ico" viewBox="0 0 24 24" style="color:#5BBE73">' + IC.check + '</svg></div>' +
-        '<button class="fila" data-a="ko-auto"><div class="txt"><b>Sincronizar solo</b><span>Al abrir un libro te pregunta si quieres ir a donde vas en el Kindle, y guarda tu avance al pausar</span></div><span class="interruptor' + (Sync.cfg.auto ? ' on' : '') + '"><i></i></span></button>' +
+        '<button class="fila" data-a="ko-auto"><div class="txt"><b>Sincronizar solo</b><span>Al abrir un libro te pregunta si quieres ir a donde vas en el Kindle, y guarda tu avance mientras escuchas (también con la pantalla bloqueada)</span></div><span class="interruptor' + (Sync.cfg.auto ? ' on' : '') + '"><i></i></span></button>' +
         '<button class="fila" data-a="ko-libros"><div class="txt"><b>Pasar libros entre iPhone y Kindle</b><span>Lo que agregas aquí se sube a tu servidor, y lo que subes desde el Kindle se baja solo aquí</span></div><span class="interruptor' + (Sync.cfg.libros ? ' on' : '') + '"><i></i></span></button>' +
         (Sync.cfg.libros ? '<button class="fila" data-a="ko-bib">' + ico('libro') + '<div class="txt"><b>Sincronizar libros ahora</b></div></button>' : '') + '</div>' +
         '<div class="etq">Cómo reconoce los libros (igual que en KOReader)</div>' + segmento([['binario', 'Por contenido'], ['nombre', 'Por nombre']], Sync.cfg.metodo, 'ko-metodo') +
@@ -1550,7 +1588,7 @@ async function hojaAjustes() {
     const srv = esc((Sync.cfg.servidor || SERVIDOR_KOREADER).replace(/\/+$/, ''));
     h += '<p class="nota"><b>Avance en el Kindle:</b> abre un libro › menú de arriba › <b>herramientas (llave)</b> › <b>Sincronización de progreso</b>. En «Servidor de sincronización personalizado» pon <b>' + srv + '</b> e <b>inicia sesión</b> con el mismo usuario. Deja «Coincidencia de documentos» en <b>Binario</b>.</p>' +
       (srv.indexOf('koreader.rocks') < 0 ? '<p class="nota"><b>Libros en el Kindle:</b> en la pantalla de archivos › menú de arriba › <b>herramientas (llave)</b> › <b>Almacenamiento en la nube</b> › <b>+</b> › <b>WebDAV</b>. Dirección: <b>' + srv + '/libros</b>, con tu mismo usuario y contraseña. Dentro, en el menú, «<b>Sync settings</b>» elige una carpeta del Kindle, y «<b>Sync now</b>» baja los libros nuevos. Para mandar uno del Kindle al iPhone usa «<b>Upload file</b>».</p>' +
-        '<p class="nota"><b>Colecciones del Kindle:</b> con el plugin «Mi Lector» para KOReader, en el Kindle tocas <b>herramientas › Mi Lector › Sincronizar ahora</b> y aquí aparecen tus colecciones en Biblioteca, con sus libros listos para bajar. Ese mismo botón también baja al Kindle los libros nuevos del iPhone.</p>' : '');
+        '<p class="nota"><b>Colecciones del Kindle:</b> con el plugin «Mi Lector» para KOReader, en el Kindle tocas <b>herramientas › Mi Lector › Sincronizar ahora</b> y aquí aparecen tus colecciones en Biblioteca, con sus libros listos para bajar. Ese mismo botón también baja al Kindle los libros nuevos del iPhone. Al abrir un libro en el Kindle con Wi-Fi, el plugin te pregunta si quieres ir a donde vas en el iPhone.</p>' : '');
     return h;
   };
   const cuerpo = () => (ia.disponible ? '<div class="etq">Voces de IA</div>' + (ia.instalado ? '<p class="nota" style="margin-top:0">Instaladas · ' + (A.motor === 'ia' ? 'en uso: <b>' + NOMBRES_IA[vozIAActual()] + '</b>' : 'ahora usas las voces del iPhone') + '. Cámbiala desde el botón Voz del reproductor.</p>' : tarjetaIA()) : '') +
@@ -1571,7 +1609,7 @@ async function hojaAjustes() {
         await Sync.entrar({ servidor: srv, usuario: u, contrasena: c, crear: a === 'ko-crear' });
         toast('Conectado con KOReader'); vibrar();
         h.poner(cuerpo());
-        if (L) subirAvance(true);
+        if (L) { pasarAvance(); subirAvance(true); }
         sincronizarBiblioteca(true);
       } catch (e) {
         msj.style.color = '#FF8A7A';
@@ -1580,9 +1618,9 @@ async function hojaAjustes() {
     }
     if (a === 'ko-libros') { Sync.cfg.libros = !Sync.cfg.libros; Sync.guardar(); el.querySelector('.interruptor').classList.toggle('on', Sync.cfg.libros); setTimeout(() => h.poner(cuerpo()), 250); if (Sync.cfg.libros) sincronizarBiblioteca(true); }
     if (a === 'ko-bib') sincronizarBiblioteca(true);
-    if (a === 'ko-auto') { Sync.cfg.auto = !Sync.cfg.auto; Sync.guardar(); el.querySelector('.interruptor').classList.toggle('on', Sync.cfg.auto); }
-    if (a === 'ko-metodo') { moverSegmento(el); Sync.cfg.metodo = el.dataset.v; Sync.guardar(); }
-    if (a === 'ko-salir') { Sync.salir(); h.poner(cuerpo()); toast('Sesión de KOReader cerrada'); }
+    if (a === 'ko-auto') { Sync.cfg.auto = !Sync.cfg.auto; Sync.guardar(); el.querySelector('.interruptor').classList.toggle('on', Sync.cfg.auto); pasarAvance(); }
+    if (a === 'ko-metodo') { moverSegmento(el); Sync.cfg.metodo = el.dataset.v; Sync.guardar(); pasarAvance(); }
+    if (a === 'ko-salir') { Sync.salir(); pasarAvance(); h.poner(cuerpo()); toast('Sesión de KOReader cerrada'); }
   } });
 }
 

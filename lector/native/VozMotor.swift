@@ -144,7 +144,78 @@ final class VozMotor: NSObject, AVSpeechSynthesizerDelegate {
         let guardada = VozMotor.posicionGuardada(libro)
         i = min(max(guardada?.i ?? 0, 0), max(oraciones.count - 1, 0))
         pararEn = nil
+        if avance?.libro != libro { avance = nil }
         actualizarPantallaBloqueo()
+    }
+
+    // MARK: - Avance para el Kindle (servidor de sincronización de KOReader)
+    // Se manda desde aquí porque con la pantalla bloqueada el JavaScript de la app está dormido.
+
+    struct Avance {
+        let libro: String
+        let url: URL
+        let usuario: String
+        let clave: String
+        let dispositivo: String
+        let documento: String
+        /// Primera oración de cada párrafo y cómo se llama ese lugar en KOReader (página o xpointer), en orden.
+        let puntos: [(i: Int, p: String)]
+    }
+    private var avance: Avance?
+    private var ultimoEnvio = Date.distantPast
+    private var enviando = false
+    private var otroEnvio = false
+
+    func configurarAvance(_ a: Avance?) { avance = a }
+
+    /// Última oración que sí llegó al servidor.
+    static func enviada(_ libro: String) -> Int? {
+        UserDefaults.standard.object(forKey: "ko." + libro) as? Int
+    }
+
+    /// Mientras lee, cada minuto; al pausar o terminar, en ese momento.
+    private func mandarAvance(ya: Bool) {
+        guard let a = avance, a.libro == libro, !oraciones.isEmpty else { return }
+        if !ya && Date().timeIntervalSince(ultimoEnvio) < 60 { return }
+        if enviando { if ya { otroEnvio = true }; return }
+        let k = limitar(i)
+        guard VozMotor.enviada(libro) != k, let punto = a.puntos.last(where: { $0.i <= k }) else { return }
+        let pct = k >= oraciones.count - 1 ? 1 : Double(acumulado[k]) / Double(total)
+        let cuerpo: [String: Any] = ["document": a.documento, "progress": punto.p, "percentage": (pct * 10000).rounded() / 10000,
+                                     "device": "Mi Lector", "device_id": a.dispositivo]
+        guard let json = try? JSONSerialization.data(withJSONObject: cuerpo) else { return }
+        var r = URLRequest(url: a.url, timeoutInterval: 15)
+        r.httpMethod = "PUT"
+        r.httpBody = json
+        r.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        r.setValue("application/vnd.koreader.v1+json", forHTTPHeaderField: "Accept")
+        r.setValue(a.usuario, forHTTPHeaderField: "x-auth-user")
+        r.setValue(a.clave, forHTTPHeaderField: "x-auth-key")
+        r.allowsCellularAccess = false   // solo por Wi-Fi: no gasta datos móviles
+        ultimoEnvio = Date()
+        enviando = true
+        // Al pausar con la pantalla bloqueada, iOS duerme la app: se le pide tiempo para terminar el envío.
+        var tarea = UIBackgroundTaskIdentifier.invalid
+        let soltar = {
+            if tarea != .invalid { UIApplication.shared.endBackgroundTask(tarea); tarea = .invalid }
+        }
+        tarea = UIApplication.shared.beginBackgroundTask(withName: "avance") { soltar() }
+        URLSession.shared.dataTask(with: r) { [weak self] _, resp, _ in
+            let codigo = (resp as? HTTPURLResponse)?.statusCode ?? 0
+            DispatchQueue.main.async {
+                if (200..<300).contains(codigo) {
+                    UserDefaults.standard.set(k, forKey: "ko." + a.libro)
+                    self?.aviso?("avance", ["libro": a.libro, "i": k])
+                    AvancePendiente.shared.cancelar()
+                } else if self?.sonando != true && !(400..<500).contains(codigo) {
+                    // Pausaste sin Wi-Fi: iOS lo manda en cuanto haya, aunque la app esté cerrada.
+                    AvancePendiente.shared.dejar(r, json: json, libro: a.libro, i: k)
+                }
+                self?.enviando = false
+                if self?.otroEnvio == true { self?.otroEnvio = false; self?.mandarAvance(ya: true) }
+                soltar()
+            }
+        }.resume()
     }
 
     func config(voz id: String?, vel: Float?, tono: Float?, otras ids: [String: String]?, motor m: String?, vozIA v: Int?, idioma: String?) {
@@ -647,10 +718,12 @@ final class VozMotor: NSObject, AVSpeechSynthesizerDelegate {
         actual = nil
         guardar(forzar: true)
         aviso?("estado", ["sonando": false, "i": i, "terminado": true])
+        mandarAvance(ya: true)
         actualizarPantallaBloqueo()
     }
 
     private func avisarEstado() {
+        if !sonando { mandarAvance(ya: true) }
         aviso?("estado", ["sonando": sonando, "i": i])
     }
 
@@ -663,6 +736,7 @@ final class VozMotor: NSObject, AVSpeechSynthesizerDelegate {
     // Posición guardada en el iPhone (por si la app se cierra mientras lee con la pantalla bloqueada)
     private func guardar(forzar: Bool) {
         guard !libro.isEmpty else { return }
+        if sonando { mandarAvance(ya: false) }
         if !forzar && Date().timeIntervalSince(ultimoGuardado) < 3 { return }
         ultimoGuardado = Date()
         UserDefaults.standard.set(["i": i, "t": Date().timeIntervalSince1970 * 1000], forKey: "pos." + libro)
@@ -807,5 +881,41 @@ final class VozMotor: NSObject, AVSpeechSynthesizerDelegate {
             guard let s = self, utterance === s.actual else { return }
             s.aviso?("palabra", ["i": s.i, "ini": s.desfase + characterRange.location, "len": characterRange.length])
         }
+    }
+}
+
+/// Deja el último avance en manos de iOS para que lo mande cuando vuelva el Wi-Fi.
+final class AvancePendiente: NSObject, URLSessionTaskDelegate {
+    static let shared = AvancePendiente()
+    private lazy var sesion: URLSession = {
+        let c = URLSessionConfiguration.background(withIdentifier: "io.github.marii0.milector.avance")
+        c.allowsCellularAccess = false
+        c.isDiscretionary = false
+        c.timeoutIntervalForResource = 24 * 3600
+        return URLSession(configuration: c, delegate: self, delegateQueue: .main)
+    }()
+
+    /// Se llama al abrir la app, para enterarse de lo que se mandó mientras estaba cerrada.
+    func activar() { _ = sesion }
+
+    func cancelar() { sesion.getAllTasks { $0.forEach { $0.cancel() } } }
+
+    func dejar(_ peticion: URLRequest, json: Data, libro: String, i: Int) {
+        let archivo = FileManager.default.temporaryDirectory.appendingPathComponent("avance-\(UUID().uuidString).json")
+        guard (try? json.write(to: archivo)) != nil else { return }
+        var r = peticion
+        r.httpBody = nil
+        sesion.getAllTasks { viejas in
+            viejas.forEach { $0.cancel() }
+            let t = self.sesion.uploadTask(with: r, fromFile: archivo)
+            t.taskDescription = "\(i)|\(libro)"
+            t.resume()
+        }
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        guard error == nil, let codigo = (task.response as? HTTPURLResponse)?.statusCode, (200..<300).contains(codigo),
+              let d = task.taskDescription?.split(separator: "|", maxSplits: 1), d.count == 2, let i = Int(d[0]) else { return }
+        UserDefaults.standard.set(i, forKey: "ko." + String(d[1]))
     }
 }

@@ -22,7 +22,7 @@ Usa la función **Sincronización de progreso** que ya viene en KOReader y su se
 2. En el Kindle: abre un libro › menú de arriba › herramientas (llave) › Sincronización de progreso › Registrarse / Iniciar sesión con el mismo usuario. Deja «Coincidencia de documentos» en **Binario**.
 3. Pon el **mismo archivo** (PDF o EPUB) en los dos lados.
 
-Al abrir un libro, si en el Kindle vas en otra parte, la app te pregunta si quieres saltar ahí. Al pausar, cerrar el libro o salir de la app, guarda tu avance para que el Kindle lo encuentre. También está **Sincronizar con el Kindle** en el menú ⋯ de cada libro.
+Al abrir un libro, si en el Kindle vas en otra parte, la app te pregunta si quieres saltar ahí. Mientras escuchas (también con la pantalla bloqueada) y al pausar, el motor nativo guarda tu avance en el servidor; si pausas sin Wi-Fi, iOS lo manda cuando vuelva. También está **Sincronizar con el Kindle** en el menú ⋯ de cada libro.
 
 ### Servidor propio (cuando el de KOReader está caído)
 
@@ -51,6 +51,8 @@ Como es el mismo archivo en los dos lados, la sincronización del avance lo reco
 1. Manda las colecciones de KOReader (con lo que ya terminaste) a `/libros/.milector/colecciones.json`.
 2. Sube a `/libros/kindle/` los libros de esas colecciones, para bajarlos en el iPhone cuando quieras.
 3. Baja a la carpeta «Mi Lector» del Kindle los libros nuevos que mandaste desde el iPhone (hace lo mismo que «Sync now»).
+
+4. Al abrir un libro (o al despertar el Kindle) con Wi-Fi, pregunta si quieres ir a donde vas en el iPhone. Si la «Sincronización automática» de KOReader está prendida, esa pregunta la hace KOReader.
 
 También queda como acción «Mi Lector: sincronizar» para un gesto o un botón. Se probó con KOReader simulado contra el servidor (`luajit`).
 

@@ -18,6 +18,7 @@ public class VozPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "temporizador", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "estado", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "posicion", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "avance", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "probar", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "iaEstado", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "iaDescargar", returnType: CAPPluginReturnPromise),
@@ -25,6 +26,7 @@ public class VozPlugin: CAPPlugin, CAPBridgedPlugin {
     ]
 
     override public func load() {
+        AvancePendiente.shared.activar()
         VozMotor.shared.aviso = { [weak self] evento, datos in
             self?.notifyListeners(evento, data: datos)
         }
@@ -156,13 +158,36 @@ public class VozPlugin: CAPPlugin, CAPBridgedPlugin {
             var r: [String: Any] = ["libro": m.libro, "i": m.i, "sonando": m.sonando,
                                     "fin": (m.finTemporizador?.timeIntervalSince1970 ?? 0) * 1000]
             if let p = m.pararEn { r["pararEn"] = p }
+            if let k = VozMotor.enviada(m.libro) { r["enviada"] = k }
+            if let p = VozMotor.posicionGuardada(m.libro) { r["t"] = p.t }
             call.resolve(r)
         }
     }
 
     @objc func posicion(_ call: CAPPluginCall) {
         let libro = (call.options ?? [:])["libro"] as? String ?? ""
-        if let p = VozMotor.posicionGuardada(libro) { call.resolve(["i": p.i, "t": p.t]) } else { call.resolve([:]) }
+        if let p = VozMotor.posicionGuardada(libro) {
+            var r: [String: Any] = ["i": p.i, "t": p.t]
+            if let k = VozMotor.enviada(libro) { r["enviada"] = k }
+            call.resolve(r)
+        } else { call.resolve([:]) }
+    }
+
+    /// Cuenta y lugares del libro para mandar el avance al Kindle aunque la pantalla esté bloqueada.
+    /// Sin "url" se deja de mandar.
+    @objc func avance(_ call: CAPPluginCall) {
+        let o = call.options ?? [:]
+        var a: VozMotor.Avance? = nil
+        if let u = o["url"] as? String, let url = URL(string: u), let libro = o["libro"] as? String,
+           let usuario = o["usuario"] as? String, let clave = o["clave"] as? String, let doc = o["documento"] as? String {
+            var puntos: [(i: Int, p: String)] = []
+            for x in (o["puntos"] as? [Any] ?? []) {
+                if let d = x as? [String: Any], let i = numero(d["i"]), let p = d["p"] as? String { puntos.append((i: Int(i), p: p)) }
+            }
+            a = VozMotor.Avance(libro: libro, url: url, usuario: usuario, clave: clave,
+                                dispositivo: o["dispositivo"] as? String ?? "", documento: doc, puntos: puntos)
+        }
+        DispatchQueue.main.async { VozMotor.shared.configurarAvance(a); call.resolve() }
     }
 
     @objc func iaEstado(_ call: CAPPluginCall) {

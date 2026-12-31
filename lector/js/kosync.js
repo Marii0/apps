@@ -78,7 +78,8 @@ export const Sync = {
       device: 'Mi Lector', device_id: this.cfg.dispositivo
     });
     if (r.status === 401) throw new Error('clave');
-    return r.datos;
+    if (r.status < 200 || r.status > 299) throw new Error('servidor');
+    return r.datos || {};
   },
 
   // ---------- Biblioteca en tu servidor (carpeta /libros/, la misma que ve KOReader por WebDAV) ----------
