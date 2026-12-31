@@ -119,7 +119,8 @@ enum MiQR {
         // Texto: se copia y se puede buscar en Safari
         var buscar = URLComponents(string: "https://www.google.com/search")
         buscar?.queryItems = [URLQueryItem(name: "q", value: String(t.prefix(300)))]
-        buscar?.percentEncodedQuery = buscar?.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+        let consultaSegura = buscar?.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+        buscar?.percentEncodedQuery = consultaSegura
         return LecturaQR(texto: bruto, categoria: "MIQR_TEXTO", titulo: "Texto del QR", cuerpo: t,
                          accion: "Buscar en Safari", copia: t, copiado: "el texto", url: buscar?.url)
     }
