@@ -3,7 +3,8 @@ on: { push: { branches: [prueba-qr] } }
 defaults: { run: { working-directory: cocina } }
 jobs:
   p:
-    runs-on: macos-15
+    strategy: { fail-fast: false, matrix: { mac: [macos-15, macos-15-intel] } }
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
