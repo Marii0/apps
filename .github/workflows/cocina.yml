@@ -42,6 +42,9 @@ jobs:
       - name: Instalar Capacitor
         run: npm install --no-audit --no-fund
 
+      - name: Probar los tipos de QR
+        run: swiftc native/qr/Codigo.swift native/qr/pruebas/main.swift -o "$RUNNER_TEMP/prueba" && "$RUNNER_TEMP/prueba"
+
       - name: Generar el proyecto de iOS
         run: npm run ios
 

@@ -28,6 +28,7 @@ main{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 16px)
 .sub{color:var(--muted);margin-top:6px;font-size:15px}
 .hd{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
 .ic{width:42px;height:42px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;flex:none}
+.hdr{display:flex;align-items:center;gap:2px;flex:none}.qrm{background:none;border-color:transparent;opacity:.45}.qrm:active{opacity:.9}
 .ic svg,.tabs svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 h2.h{font:700 21px/1.2 var(--serif);margin:26px 0 12px;display:flex;align-items:baseline;justify-content:space-between;gap:10px}
 h2.h small{font:500 13px var(--sans);color:var(--muted)}
@@ -2373,8 +2374,10 @@ function recBody(){
   if(q){const L=recetas().filter(r=>nrm(r.nombre).includes(q)||r.ings.some(i=>nrm(iname(i)).includes(q)));return L.length?cardsHTML(L):`<p class="empty">No hay recetas con eso. Toca el botón rojo para agregar una.</p>`}
   let k=0;usados=new Set();return `<div class="cats">${CATS.map(c=>{const L=catL(c);return L.length?catRow('cat-'+c[0],c[1],L,k++):''}).join('')}</div>`;
 }
+// Lector de QRs de la pantalla: solo en la app nativa de iPhone.
+function hayQR(){try{return !!(window.Capacitor&&window.Capacitor.isNativePlatform()&&window.Capacitor.isPluginAvailable('QR'))}catch(e){return false}}
 function vRecetas(){
-  return `<div class="hd"><div><h1 class="ttl">Mi recetario</h1><p class="sub">${nrec(recetas().length)}. Abre una categoría o busca.</p></div><button class="ic" data-a="go" data-v="ajustes" aria-label="Ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg></button></div>
+  return `<div class="hd"><div><h1 class="ttl">Mi recetario</h1><p class="sub">${nrec(recetas().length)}. Abre una categoría o busca.</p></div><div class="hdr">${hayQR()?'<button class="ic qrm" data-a="qr" aria-label="Leer QR de la pantalla"><svg viewBox="0 0 24 24"><path d="M4 8.5V6a2 2 0 0 1 2-2h2.5M15.5 4H18a2 2 0 0 1 2 2v2.5M20 15.5V18a2 2 0 0 1-2 2h-2.5M8.5 20H6a2 2 0 0 1-2-2v-2.5"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/></svg></button>':''}<button class="ic" data-a="go" data-v="ajustes" aria-label="Ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/></svg></button></div></div>
   <input class="srch" type="search" data-a="q" placeholder="Busca por nombre o ingrediente" value="${esc(ses.q)}" aria-label="Buscar recetas">
   <div id="grid">${recBody()}</div>
   <button class="fab" data-a="go" data-v="nueva" aria-label="Agregar receta">+</button>`;
@@ -2677,6 +2680,7 @@ document.addEventListener('click',e=>{
   const el=e.target.closest('[data-a]');if(!el||el.tagName==='INPUT'||el.tagName==='SELECT')return;
   const a=el.dataset.a,id=el.dataset.id,w=ses.w,box=el.closest('.opts'),D=box?+box.dataset.d:+el.dataset.d,Sl=box?box.dataset.s:el.dataset.s,I=box?+box.dataset.i:+el.dataset.i;
   const mutIt=fn=>{semMut(w,s=>{const L=s.dias[D][Sl];if(L[I])fn(L[I],L)});render()};
+  if(a==='qr'){try{window.Capacitor.Plugins.QR.abrir()}catch(e){}return}
   if(a==='go')go(el.dataset.v);
   else if(a==='back')back();
   else if(a==='x')cierra();
