@@ -1,0 +1,22 @@
+name: Prueba QR
+on: { push: { branches: [prueba-qr] } }
+defaults: { run: { working-directory: cocina } }
+jobs:
+  p:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: tipos
+        run: swiftc native/qr/Codigo.swift native/qr/pruebas/main.swift -o /tmp/prueba && /tmp/prueba
+      - name: detector
+        if: always()
+        run: cp native/qr/Detector.swift pq/Sources/pq/ && cd pq && swift run -c release pq 2>&1 | tail -40
+      - name: app
+        if: always()
+        run: |
+          npm install --no-audit --no-fund && npm run ios
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build > build.log 2>&1 || { grep -n "error:" build.log | sort -u | head -30; tail -15 build.log; exit 1; }
+          ls build/Build/Products/Release-iphoneos/App.app/PlugIns; du -sh build/Build/Products/Release-iphoneos/App.app
